@@ -1,0 +1,104 @@
+{{!
+    @template quizaccess_shield/attempt_detail
+
+    Attempt detail: summary, hint cards, essay replays and event timeline. Copyright 2026 Fliega, GPL v3 or later.
+
+    Example context (json):
+    {
+        "fullname": "Lena Müller",
+        "score": 135,
+        "status": "flagged",
+        "statuslabel": "Flagged",
+        "statusclass": "text-bg-danger",
+        "heartbeats": 112,
+        "gaps": 1,
+        "bypass": false,
+        "hints": [],
+        "hashints": false,
+        "essays": [{"slot": 7, "attemptid": 8814}],
+        "hasessays": true,
+        "events": [{"time": "12/12/26, 14:22", "type": "copy", "slot": 4, "weight": 15, "evidence": "chars: 158"}],
+        "hasevents": true,
+        "attemptid": 8814,
+        "reviewurl": "#",
+        "backurl": "#"
+    }
+}}
+<div class="qsh-attempt" data-region="qsh-attempt">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <div class="qsh-score qsh-score-{{status}}" aria-label="{{#str}} riskscore, quizaccess_shield {{/str}}">
+            <span class="qsh-score-value">{{score}}</span>
+        </div>
+        <div>
+            <h3 class="h5 mb-1">{{fullname}} <span class="badge {{statusclass}}">{{statuslabel}}</span></h3>
+            <p class="mb-0 small text-body-secondary">
+                {{#str}} heartbeatsummary, quizaccess_shield, {"count": {{heartbeats}}, "gaps": {{gaps}} } {{/str}}
+                {{#bypass}} · {{#str}} bypassactive, quizaccess_shield {{/str}}{{/bypass}}
+            </p>
+        </div>
+        <div class="ms-auto d-flex gap-2">
+            <a class="btn btn-secondary" href="{{reviewurl}}">{{#str}} reviewattempt, quizaccess_shield {{/str}}</a>
+            <a class="btn btn-outline-secondary" href="{{backurl}}">{{#str}} backtoreport, quizaccess_shield {{/str}}</a>
+        </div>
+    </div>
+
+    <p class="alert alert-info small">{{#str}} decisionsupport, quizaccess_shield {{/str}}</p>
+
+    <h3 class="h5">{{#str}} hints, quizaccess_shield {{/str}}</h3>
+    {{#hashints}}
+        {{#hints}}{{> quizaccess_shield/hint_card }}{{/hints}}
+    {{/hashints}}
+    {{^hashints}}
+        <p class="text-body-secondary">{{#str}} nohints, quizaccess_shield {{/str}}</p>
+    {{/hashints}}
+
+    {{#hasessays}}
+    <h3 class="h5 mt-4">{{#str}} essayreplay, quizaccess_shield {{/str}}</h3>
+    {{#essays}}
+        <section class="qsh-replay card mb-3" data-region="qsh-replay" data-attemptid="{{attemptid}}" data-slot="{{slot}}">
+            <div class="card-body">
+                <h4 class="h6">{{#str}} slotslabel, quizaccess_shield, {{slot}} {{/str}}</h4>
+                <button type="button" class="btn btn-sm btn-secondary" data-action="qsh-load-replay">{{#str}} loadreplay, quizaccess_shield {{/str}}</button>
+                <div data-region="qsh-replay-body" aria-live="polite"></div>
+            </div>
+        </section>
+    {{/essays}}
+    {{/hasessays}}
+
+    <h3 class="h5 mt-4">{{#str}} timeline, quizaccess_shield {{/str}}</h3>
+    {{#hasevents}}
+    <div class="table-responsive">
+        <table class="table table-sm table-striped qsh-timeline">
+            <caption class="visually-hidden">{{#str}} timeline, quizaccess_shield {{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} time {{/str}}</th>
+                    <th scope="col">{{#str}} eventtype, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} slot, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} weight, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} evidence, quizaccess_shield {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#events}}
+                <tr>
+                    <td class="text-nowrap">{{time}}</td>
+                    <td><code>{{type}}</code></td>
+                    <td>{{slot}}</td>
+                    <td>{{weight}}</td>
+                    <td class="small">{{evidence}}</td>
+                </tr>
+                {{/events}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasevents}}
+    {{^hasevents}}
+        <p class="text-body-secondary">{{#str}} noevents, quizaccess_shield {{/str}}</p>
+    {{/hasevents}}
+</div>
+{{#js}}
+require(['quizaccess_shield/replay'], function(Replay) {
+    Replay.init();
+});
+{{/js}}

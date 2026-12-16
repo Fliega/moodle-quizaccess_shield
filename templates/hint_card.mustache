@@ -1,0 +1,30 @@
+{{!
+    @template quizaccess_shield/hint_card
+
+    One proctor hint. Copyright 2026 Fliega, GPL v3 or later.
+
+    Example context (json):
+    {
+        "severity": "critical",
+        "iscritical": true,
+        "title": "Copy, tab switch, paste",
+        "summary": "The text of question slot 4 was copied (158 characters), the exam tab lost focus for 22 secs, and a 485-character answer was pasted 0.9 s after returning.",
+        "slots": "4",
+        "weight": 85,
+        "severitylabel": "Critical"
+    }
+}}
+<article class="qsh-hint qsh-hint-{{severity}} card mb-2" data-region="qsh-hint">
+    <div class="card-body py-2 px-3">
+        <div class="d-flex align-items-start gap-2">
+            <span class="badge {{#iscritical}}text-bg-danger{{/iscritical}}{{#iswarning}}text-bg-warning{{/iswarning}}{{#isinfo}}text-bg-secondary{{/isinfo}} mt-1">{{severitylabel}}</span>
+            <div class="flex-fill">
+                <h4 class="h6 mb-1">{{title}}</h4>
+                <p class="mb-1 small">{{summary}}</p>
+                <p class="mb-0 small text-body-secondary">
+                    {{#slots}}{{#str}} slotslabel, quizaccess_shield, {{slots}} {{/str}} · {{/slots}}{{#str}} weightlabel, quizaccess_shield, {{weight}} {{/str}}
+                </p>
+            </div>
+        </div>
+    </div>
+</article>

@@ -1,0 +1,29 @@
+{{!
+    @template quizaccess_shield/status
+
+    Admin status page. Copyright 2026 Fliega, GPL v3 or later.
+
+    Example context (json):
+    {
+        "checks": [{"label": "Plugin enabled", "ok": true, "value": "Yes", "advice": ""}],
+        "settingsurl": "#",
+        "decoderurl": "#"
+    }
+}}
+<div class="qsh-status">
+    <ul class="list-group mb-3">
+        {{#checks}}
+        <li class="list-group-item d-flex gap-3 align-items-start">
+            {{#ok}}<span class="badge text-bg-success">{{#str}} ok, quizaccess_shield {{/str}}</span>{{/ok}}
+            {{^ok}}<span class="badge text-bg-warning">{{#str}} check, quizaccess_shield {{/str}}</span>{{/ok}}
+            <div class="flex-fill">
+                <div class="fw-bold">{{label}}</div>
+                <div>{{value}}</div>
+                {{#advice}}<div class="small text-body-secondary">{{advice}}</div>{{/advice}}
+            </div>
+        </li>
+        {{/checks}}
+    </ul>
+    <a class="btn btn-primary" href="{{settingsurl}}">{{#str}} settings {{/str}}</a>
+    <a class="btn btn-secondary" href="{{decoderurl}}">{{#str}} decoder, quizaccess_shield {{/str}}</a>
+</div>

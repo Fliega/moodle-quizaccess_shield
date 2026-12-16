@@ -1,0 +1,61 @@
+{{!
+    @template quizaccess_shield/heatmap
+
+    Question compromise heatmap. Copyright 2026 Fliega, GPL v3 or later.
+
+    Example context (json):
+    {
+        "total": 148,
+        "hasslots": true,
+        "slots": [
+            {"slot": 5, "level": "high", "levellabel": "High", "rate": 38, "copies": 14, "pastes": 9, "fast": 6, "synthetic": 2, "decoys": 1}
+        ]
+    }
+}}
+<div class="qsh-heatmap">
+    <p>{{#str}} heatmapintro, quizaccess_shield, {{total}} {{/str}}</p>
+    {{#hasslots}}
+    <ol class="qsh-strip list-unstyled d-flex flex-wrap gap-2 mb-4" aria-label="{{#str}} heatmap, quizaccess_shield {{/str}}">
+        {{#slots}}
+        <li class="qsh-tile qsh-tile-{{level}}">
+            <span class="fw-bold">{{#str}} slotshort, quizaccess_shield, {{slot}} {{/str}}</span>
+            <span class="small">{{rate}}% · {{levellabel}}</span>
+        </li>
+        {{/slots}}
+    </ol>
+    <div class="table-responsive">
+        <table class="table table-sm">
+            <caption>{{#str}} heatmapcaption, quizaccess_shield {{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} slot, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} level, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} rate, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} col_copies, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} col_pastes, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} col_fast, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} col_synthetic, quizaccess_shield {{/str}}</th>
+                    <th scope="col">{{#str}} col_decoys, quizaccess_shield {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#slots}}
+                <tr>
+                    <th scope="row">{{slot}}</th>
+                    <td><span class="qsh-dot qsh-tile-{{level}}" aria-hidden="true"></span> {{levellabel}}</td>
+                    <td>{{rate}}%</td>
+                    <td>{{copies}}</td>
+                    <td>{{pastes}}</td>
+                    <td>{{fast}}</td>
+                    <td>{{synthetic}}</td>
+                    <td>{{decoys}}</td>
+                </tr>
+                {{/slots}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasslots}}
+    {{^hasslots}}
+        <p class="text-body-secondary">{{#str}} noheatmap, quizaccess_shield {{/str}}</p>
+    {{/hasslots}}
+</div>

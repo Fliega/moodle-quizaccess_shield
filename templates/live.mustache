@@ -1,0 +1,37 @@
+{{!
+    @template quizaccess_shield/live
+
+    Live proctor console shell; cards are rendered by quizaccess_shield/proctor_live. Copyright 2026 Fliega, GPL v3 or later.
+
+    Example context (json):
+    {
+        "cmid": 42,
+        "interval": 10,
+        "detailurl": "#",
+        "slots": [{"slot": 1}, {"slot": 2}]
+    }
+}}
+<div class="qsh-live" data-region="qsh-live" data-cmid="{{cmid}}" data-interval="{{interval}}" data-detailurl="{{detailurl}}">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="qsh-pills d-flex flex-wrap gap-2" role="group" aria-label="{{#str}} filterattempts, quizaccess_shield {{/str}}">
+            <button type="button" class="btn btn-sm btn-primary rounded-pill" data-filter="all" aria-pressed="true">{{#str}} filterall, quizaccess_shield {{/str}} <span class="badge text-bg-light" data-count="all">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" data-filter="flagged" aria-pressed="false">{{#str}} status_flagged, quizaccess_shield {{/str}} <span class="badge text-bg-danger" data-count="flagged">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-warning rounded-pill" data-filter="review" aria-pressed="false">{{#str}} status_review, quizaccess_shield {{/str}} <span class="badge text-bg-warning" data-count="review">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-success rounded-pill" data-filter="clean" aria-pressed="false">{{#str}} status_clean, quizaccess_shield {{/str}} <span class="badge text-bg-success" data-count="clean">0</span></button>
+            <button type="button" class="btn btn-sm btn-outline-info rounded-pill" data-filter="bypass" aria-pressed="false">{{#str}} filterbypass, quizaccess_shield {{/str}} <span class="badge text-bg-info" data-count="bypass">0</span></button>
+        </div>
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <label class="visually-hidden" for="qsh-live-search">{{#str}} searchstudent, quizaccess_shield {{/str}}</label>
+            <input type="search" id="qsh-live-search" class="form-control form-control-sm" data-region="qsh-search" placeholder="{{#str}} searchstudent, quizaccess_shield {{/str}}">
+            <span class="small text-body-secondary text-nowrap" data-region="qsh-updated" aria-live="polite"></span>
+        </div>
+    </div>
+    <div class="qsh-grid" data-region="qsh-grid" aria-live="polite" aria-busy="true">
+        <p class="text-body-secondary">{{#str}} loading, quizaccess_shield {{/str}}</p>
+    </div>
+</div>
+{{#js}}
+require(['quizaccess_shield/proctor_live'], function(Live) {
+    Live.init();
+});
+{{/js}}

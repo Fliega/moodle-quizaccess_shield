@@ -1,0 +1,43 @@
+{{!
+    @template quizaccess_shield/course_index
+
+    Shield quizzes of a course. Copyright 2026 Fliega, GPL v3 or later.
+
+    Example context (json):
+    {
+        "hasquizzes": true,
+        "quizzes": [{"name": "Grundlagen der Statistik – Endprüfung", "tierlabel": "Tier 2", "attempts": 148, "review": 11, "flagged": 4, "reporturl": "#", "liveurl": "#", "canlive": true}]
+    }
+}}
+{{#hasquizzes}}
+<div class="table-responsive">
+    <table class="table">
+        <caption class="visually-hidden">{{#str}} courseindex, quizaccess_shield {{/str}}</caption>
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} quiz, quizaccess_shield {{/str}}</th>
+                <th scope="col">{{#str}} shieldtier, quizaccess_shield {{/str}}</th>
+                <th scope="col">{{#str}} attempts, quizaccess_shield {{/str}}</th>
+                <th scope="col">{{#str}} status_review, quizaccess_shield {{/str}}</th>
+                <th scope="col">{{#str}} status_flagged, quizaccess_shield {{/str}}</th>
+                <th scope="col"><span class="visually-hidden">{{#str}} actions {{/str}}</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#quizzes}}
+            <tr>
+                <th scope="row"><a href="{{reporturl}}">{{name}}</a></th>
+                <td>{{tierlabel}}</td>
+                <td>{{attempts}}</td>
+                <td>{{review}}</td>
+                <td>{{flagged}}</td>
+                <td class="text-end">{{#canlive}}<a class="btn btn-sm btn-secondary" href="{{liveurl}}">{{#str}} mode_live, quizaccess_shield {{/str}}</a>{{/canlive}}</td>
+            </tr>
+            {{/quizzes}}
+        </tbody>
+    </table>
+</div>
+{{/hasquizzes}}
+{{^hasquizzes}}
+<p class="text-body-secondary">{{#str}} noshieldquizzes, quizaccess_shield {{/str}}</p>
+{{/hasquizzes}}

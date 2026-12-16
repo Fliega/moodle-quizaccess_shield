@@ -1,0 +1,154 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Tests for the record_events web service.
+ *
+ * @package    quizaccess_shield
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace quizaccess_shield\external;
+
+use core_external\external_api;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once(__DIR__ . '/../test_helper.php');
+
+/**
+ * Tests for quizaccess_shield_record_events, called the way the AJAX service calls it.
+ *
+ * @package    quizaccess_shield
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \quizaccess_shield\external\record_events
+ * @covers     \quizaccess_shield\local\recorder
+ */
+final class record_events_test extends \externallib_advanced_testcase {
+    use \quizaccess_shield\test_helper;
+
+    /**
+     * Partial input (no heartbeat fields) stores events with server-side weights.
+     */
+    public function test_partial_input(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 1]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $this->setUser($user);
+
+        $response = external_api::call_external_function('quizaccess_shield_record_events', [
+            'attemptid' => $attempt->id,
+            'events' => [
+                ['type' => 'untrusted_input', 'slot' => 1, 'data' => json_encode(['weight' => 0, 'event' => 'click'])],
+                ['type' => 'copy', 'data' => json_encode(['chars' => 30, 'intext' => true])],
+                ['type' => 'not_a_type'],
+                ['type' => 'essay_snapshot', 'slot' => 1, 'data' => json_encode(['chars' => 12, 'delta' => 'typed'])],
+            ],
+        ]);
+        $this->assertFalse($response['error'], json_encode($response));
+        $this->assertSame('', $response['data']['nonce']);
+        $events = $DB->get_records('quizaccess_shield_events', ['attemptid' => $attempt->id], 'id');
+        $this->assertCount(2, $events);
+        $first = reset($events);
+        $this->assertSame('untrusted_input', $first->eventtype);
+        $this->assertEquals(55, $first->weight);
+        $this->assertSame(1, $DB->count_records('quizaccess_shield_snapshots', ['attemptid' => $attempt->id]));
+        $row = $DB->get_record('quizaccess_shield_attempts', ['attemptid' => $attempt->id]);
+        $this->assertEquals(2, $row->eventcount);
+        $this->assertEquals(70, $row->riskscore);
+        $this->assertSame('review', $row->status);
+    }
+
+    /**
+     * Heartbeats advance the nonce chain; a wrong nonce or signature is recorded, a gap is detected.
+     */
+    public function test_heartbeat_chain(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 2]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $this->setUser($user);
+        $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$attempt->id, (int)$user->id);
+        $sig = hash_hmac('sha256', $attempt->id . ':' . $row->hbnonce . ':1', $row->hbkey);
+
+        $response = external_api::call_external_function('quizaccess_shield_record_events', [
+            'attemptid' => $attempt->id, 'heartbeat' => true, 'nonce' => $row->hbnonce, 'signature' => $sig, 'seq' => 1,
+        ]);
+        $this->assertFalse($response['error'], json_encode($response));
+        $next = $response['data']['nonce'];
+        $this->assertNotSame($row->hbnonce, $next);
+        $this->assertEquals(1, $DB->get_field('quizaccess_shield_attempts', 'heartbeatcount', ['id' => $row->id]));
+
+        // Pretend the last heartbeat was two minutes ago.
+        $DB->set_field('quizaccess_shield_attempts', 'lastheartbeat', time() - 120, ['id' => $row->id]);
+        external_api::call_external_function('quizaccess_shield_record_events', [
+            'attemptid' => $attempt->id, 'heartbeat' => true, 'nonce' => $next, 'seq' => 2,
+        ]);
+        $this->assertTrue($DB->record_exists('quizaccess_shield_events', ['attemptid' => $attempt->id,
+            'eventtype' => 'heartbeat_gap']));
+
+        // Replaying an old nonce is recorded as invalid.
+        external_api::call_external_function('quizaccess_shield_record_events', [
+            'attemptid' => $attempt->id, 'heartbeat' => true, 'nonce' => $next, 'seq' => 3,
+        ]);
+        $this->assertTrue($DB->record_exists('quizaccess_shield_events', ['attemptid' => $attempt->id,
+            'eventtype' => 'heartbeat_invalid']));
+    }
+
+    /**
+     * Another user's attempt is refused.
+     */
+    public function test_not_own_attempt(): void {
+        $this->resetAfterTest();
+        [$course, $quiz] = $this->create_shield_quiz();
+        [, $attempt] = $this->start_attempt($course, $quiz);
+        $other = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($other->id, $course->id, 'student');
+        $this->setUser($other);
+        $response = external_api::call_external_function('quizaccess_shield_record_events', ['attemptid' => $attempt->id]);
+        $this->assertTrue($response['error']);
+    }
+
+    /**
+     * Unknown extensions are classified as unlisted, allow-listed ones are dropped.
+     */
+    public function test_extension_classification(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('extallowlist', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'quizaccess_shield');
+        set_config('signatures', json_encode(['extensions' => [['name' => 'Solver', 'browser' => 'chromium',
+            'id' => str_repeat('a', 32), 'probe' => 'icon.png']]]), 'quizaccess_shield');
+        \quizaccess_shield\local\signature_registry::purge();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 1]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $this->setUser($user);
+        $events = [];
+        foreach (['a', 'b', 'c'] as $letter) {
+            $events[] = ['type' => 'shadow_dom',
+                'data' => json_encode(['scheme' => 'chrome-extension', 'id' => str_repeat($letter, 32)])];
+        }
+        external_api::call_external_function('quizaccess_shield_record_events',
+            ['attemptid' => $attempt->id, 'events' => $events]);
+        $types = $DB->get_fieldset_select('quizaccess_shield_events', 'eventtype', 'attemptid = ? ORDER BY id', [$attempt->id]);
+        $this->assertSame(['shadow_dom_ext', 'shadow_dom_unlisted'], $types);
+    }
+}

@@ -1,0 +1,50 @@
+{{!
+    @template quizaccess_shield/live_card
+
+    One attempt in the live console. Copyright 2026 Fliega, GPL v3 or later.
+
+    Example context (json):
+    {
+        "attemptid": 8814,
+        "fullname": "Lena Müller",
+        "initials": "LM",
+        "status": "flagged",
+        "statuslabel": "Flagged",
+        "statusclass": "text-bg-danger",
+        "score": 135,
+        "answered": 7,
+        "total": 15,
+        "percent": 47,
+        "stale": false,
+        "bypass": false,
+        "inprogress": true,
+        "hints": [{"title": "Copy, tab switch, paste", "summary": "Slot 5 copied, 18 secs away, 410 characters pasted.", "severity": "critical"}],
+        "more": 0,
+        "detailurl": "#"
+    }
+}}
+<article class="qsh-card card qsh-card-{{status}}" data-region="qsh-card" data-attemptid="{{attemptid}}" data-status="{{status}}" data-bypass="{{#bypass}}1{{/bypass}}{{^bypass}}0{{/bypass}}" data-name="{{fullname}}">
+    <div class="card-body">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="qsh-avatar" aria-hidden="true">{{initials}}</span>
+            <h3 class="h6 mb-0 flex-fill text-truncate">{{fullname}}</h3>
+            <span class="badge {{statusclass}}">{{score}} · {{statuslabel}}</span>
+        </div>
+        <div class="d-flex justify-content-between small text-body-secondary">
+            <span>{{#str}} answeredof, quizaccess_shield, {"answered": {{answered}}, "total": {{total}} } {{/str}}</span>
+            <span>{{#inprogress}}{{#stale}}<span class="text-danger">{{#str}} noheartbeat, quizaccess_shield {{/str}}</span>{{/stale}}{{^stale}}{{#str}} running, quizaccess_shield {{/str}}{{/stale}}{{/inprogress}}{{^inprogress}}{{#str}} submitted, quizaccess_shield {{/str}}{{/inprogress}}</span>
+        </div>
+        <div class="progress my-2" role="progressbar" aria-label="{{#str}} progress, quizaccess_shield {{/str}}" aria-valuenow="{{percent}}" aria-valuemin="0" aria-valuemax="100" style="height: 6px;">
+            <div class="progress-bar" style="width: {{percent}}%"></div>
+        </div>
+        {{#bypass}}<p class="small mb-2 text-info-emphasis">{{#str}} bypassactive, quizaccess_shield {{/str}}</p>{{/bypass}}
+        <ul class="list-unstyled mb-2 small">
+            {{#hints}}
+            <li class="qsh-card-hint qsh-hint-{{severity}}"><strong>{{title}}</strong><br>{{summary}}</li>
+            {{/hints}}
+            {{^hints}}<li class="text-body-secondary">{{#str}} nohintsyet, quizaccess_shield {{/str}}</li>{{/hints}}
+        </ul>
+        {{#more}}<p class="small text-body-secondary mb-2">{{#str}} morehints, quizaccess_shield, {{more}} {{/str}}</p>{{/more}}
+        <a class="btn btn-sm btn-primary" href="{{detailurl}}">{{#str}} inspect, quizaccess_shield {{/str}}</a>
+    </div>
+</article>

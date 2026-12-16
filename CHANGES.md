@@ -1,0 +1,21 @@
+# Changes
+
+Copyright 2026 Fliega (https://github.com/Fliega), GPL v3 or later.
+
+## 3.0.1-beta (2026-12-12)
+
+- Fix: the attempts report failed with "Complex columns must have an alias"; the hint count column now has one.
+
+## 3.0.0-beta (2026-12-12)
+
+First release of `quizaccess_shield`.
+
+- Quiz access rule with three modes (Silent, Active proctor, High security) and per-quiz options.
+- Browser telemetry: extension traps, synthetic input, decoy options, copy/blur/paste, typing rhythm, pointer paths, answer timing, essay snapshots.
+- Server-chained heartbeat with HMAC signature.
+- Scoring with capped, admin-configurable weights; hints rendered in the viewer's language.
+- Anti-scraping: zero-width canary, look-alike letters, honeypot instruction, decoys, source-order scrambling, canvas mode, class renaming.
+- Leak decoder (quiz and site level), live console, question heatmap, essay replay, report builder attempts list, course overview, status page.
+- Cohort analysis task, signature feed sync task, retention task, flagged-attempt notifications.
+- Privacy provider, backup and restore with user data, events, PHPUnit and Behat tests, GitHub Actions CI.
+- Supports Moodle 4.5 to 5.3. The specification asked for 4.1 to 4.5; 4.1 to 4.4 are out of support and lack `\mod_quiz\local\access_rule_base`.

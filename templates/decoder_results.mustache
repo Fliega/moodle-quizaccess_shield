@@ -1,0 +1,46 @@
+{{!
+    @template quizaccess_shield/decoder_results
+
+    Leak decoder results. Copyright 2026 Fliega, GPL v3 or later.
+
+    Example context (json):
+    {
+        "chars": 284,
+        "zwcount": 140,
+        "homoglyphcount": 4,
+        "hasmatches": true,
+        "matches": [
+            {"fullname": "Elena Rossi", "quiz": "Final exam", "attemptid": 8814, "userid": 4029, "method": "Zero-width canary, checksum valid", "occurrences": 2, "detailurl": "#", "known": true}
+        ],
+        "nomatchmessage": ""
+    }
+}}
+<section class="qsh-decoder-results card" aria-live="polite">
+    <div class="card-body">
+        <h3 class="h5">{{#str}} decoderresults, quizaccess_shield {{/str}}</h3>
+        <p class="small text-body-secondary">{{#str}} decoderstats, quizaccess_shield, {"chars": {{chars}}, "zw": {{zwcount}}, "hg": {{homoglyphcount}} } {{/str}}</p>
+        {{#hasmatches}}
+        <ul class="list-unstyled">
+            {{#matches}}
+            <li class="border rounded p-3 mb-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <strong>{{fullname}}</strong>
+                    <span class="badge text-bg-secondary">{{method}}</span>
+                </div>
+                <dl class="row small mb-2 mt-2">
+                    <dt class="col-sm-4">{{#str}} quiz, quizaccess_shield {{/str}}</dt><dd class="col-sm-8">{{quiz}}</dd>
+                    <dt class="col-sm-4">{{#str}} attempt, quizaccess_shield {{/str}}</dt><dd class="col-sm-8">{{attemptid}}</dd>
+                    <dt class="col-sm-4">{{#str}} occurrences, quizaccess_shield {{/str}}</dt><dd class="col-sm-8">{{occurrences}}</dd>
+                </dl>
+                {{#known}}<a class="btn btn-sm btn-primary" href="{{detailurl}}">{{#str}} inspect, quizaccess_shield {{/str}}</a>{{/known}}
+                {{^known}}<p class="small text-warning-emphasis mb-0">{{#str}} decoderunknown, quizaccess_shield {{/str}}</p>{{/known}}
+            </li>
+            {{/matches}}
+        </ul>
+        <p class="small text-body-secondary mb-0">{{#str}} decodercaveat, quizaccess_shield {{/str}}</p>
+        {{/hasmatches}}
+        {{^hasmatches}}
+            <p class="mb-0">{{nomatchmessage}}</p>
+        {{/hasmatches}}
+    </div>
+</section>
