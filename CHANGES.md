@@ -9,6 +9,7 @@ Security and privacy fixes. Updating is recommended for all sites.
 - The attempts report only shows the quiz it was opened for. A teacher could read the list of attempts of other quizzes.
 - Quizzes with separate groups: reports, live console, heatmap, essay replay, leak decoder, course overview and notifications are limited to the groups of the teacher.
 - Restoring a course maps the other student of a collusion finding to the right person, or to nobody if that student was not restored.
+- Accessibility: two filter buttons of the live console have enough contrast.
 - Privacy exports no longer contain the name of another student. Deleting a student also removes hints about them and corrects the scores that were based on these hints.
 - Watermarks carry a signature, and the leak decoder says whether it is valid. Watermarks from earlier versions can still be decoded.
 - On https sites a heartbeat without a signature counts as invalid. Invalid heartbeats count towards the event limit of an attempt.
