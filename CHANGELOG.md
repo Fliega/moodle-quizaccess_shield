@@ -1,4 +1,4 @@
-# Changes
+# Changelog
 
 Copyright 2026 Fliega (https://github.com/Fliega), GPL v3 or later.
 

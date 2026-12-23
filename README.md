@@ -1,166 +1,209 @@
-# Shield: quiz integrity and anti-scraping (`quizaccess_shield`)
+# Shield for Moodle
 
-Integrity telemetry, leak watermarking and plain-language proctor hints for Moodle quizzes.
+A quiz access rule that records integrity signals during quiz attempts, makes question text harder to copy and traceable
+when it is published, and presents the findings as short explanations for teachers.
 
-![Moodle 4.5 – 5.3](https://img.shields.io/badge/Moodle-4.5%20%E2%80%93%205.3-f98012)
-![CI](https://github.com/Fliega/moodle-quizaccess_shield/actions/workflows/ci.yml/badge.svg)
-![License: GPL v3+](https://img.shields.io/badge/License-GPL%20v3%2B-blue)
+[![CI](https://github.com/Fliega/moodle-quizaccess_shield/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Fliega/moodle-quizaccess_shield/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fliega/moodle-quizaccess_shield?include_prereleases&label=release)](https://github.com/Fliega/moodle-quizaccess_shield/releases)
+![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**Work in progress.** This plugin is still under active development. Features and behaviour may change between releases. Use at your own risk.
+[Features](#features) · [Compatibility](#compatibility) · [Installation](#installation) ·
+[Administration guide](docs/admin-guide.md) · [Changelog](CHANGELOG.md) · [Support](SUPPORT.md)
+
+![Attempt detail with score, hints and the replay of an essay](docs/screenshots/attempt-detail.png)
 
 ## Overview
 
-Browser extensions that read a quiz page and answer it with a language model, and sites that collect question banks, are a daily problem for online exams. Shield is a quiz access rule that records what the browser does during an attempt (tab switches, copy and paste, typing rhythm, synthetic clicks, signs of automation), makes question text harder to scrape and traceable when it leaks, and turns all of it into short explanations a teacher can read in a minute.
+Browser extensions that read a quiz page and answer it with a language model, and websites that collect question banks,
+affect online exams at many institutions. Shield records what the browser does during an attempt, for example tab
+switches, copy and paste, typing rhythm, synthetic clicks and signs of automation. It also marks question text so that a
+published copy can be traced to an attempt.
 
-Shield never blocks an attempt and never changes a grade. Its hints are evidence for a conversation with the student.
+Shield is switched on per quiz and works next to the other access rules of Moodle. It does not end attempts and does not
+change grades. In two of the three modes, learners confirm an integrity notice before they start. The hints are evidence
+for a conversation with the learner, not proof of misconduct, and each finding can have a harmless cause.
+
+> **Status:** This is a beta release under active development. Features and behaviour may change between releases. Test it
+> on a staging site before using it in production.
 
 ## Features
 
-- **Hint cards in plain language**, for example "Question text of slot 5 was copied (158 characters), the quiz lost focus for 22 secs, and a 485-character text was pasted 0.9 s after returning."
-- **Three modes per quiz**: Silent (telemetry and anti-scraping only), Active proctor (integrity notice, server-chained heartbeat, live console, notifications), High security (adds canvas rendering of question text and strict heartbeat handling).
-- **Extension and automation signals**: page-world `attachShadow` trap with stack inspection, DOM watch for injected solver controls, web-accessible resource probes against an institution-maintained registry, `navigator.webdriver`, and `isTrusted=false` answer clicks.
-- **Behaviour**: copy → leave → paste correlation, pastes that carry the quiz's own watermark back in (prompt echo), large pastes into empty answers, transcription-like typing (speed, corrections, rhythm), answers faster than reading, unusual pointer paths. Keys and answer text are never recorded.
-- **Anti-scraping**: invisible zero-width canary with user and attempt id (checksum and signature), per-attempt look-alike letter pattern, hidden instruction for language models, hidden decoy option, optional source-order scrambling, optional canvas rendering, optional class renaming.
-- **Leak decoder**: paste text found online; Shield names the attempt by its canary, says whether the signature of the canary is valid, or, when a site stripped invisible characters, by the look-alike letter pattern.
-- **Live console**: cards per running attempt with filters (flagged, review, clean, unmodified text), search and a question heatmap.
-- **Essay construction replay**: how an essay grew over time, typed versus pasted.
-- **Cohort analysis**: pairs of attempts that share rare wrong answers and finished close together or from the same network.
-- **Report builder** list of attempts (sortable, filterable, downloadable), course overview page, admin status page.
-- **Question-type scoping**: only the types you choose are touched; drawing, JME, drag and drop, CodeRunner, LTI and any question with an embedded frame are skipped.
-- **Accessibility bypass** through a capability, privacy provider, backup and restore, events for every action, retention task.
+### Modes per quiz
 
-## Mockups
+- **Silent:** telemetry and anti-scraping, without a visible sign for learners
+- **Active proctor:** adds the integrity notice, a signed heartbeat that makes interruptions visible, and
+  notifications about flagged attempts
+- **High security:** also marks attempts with interrupted heartbeats for review and offers canvas rendering of
+  question text
 
-| Live console | Attempt detail |
-| --- | --- |
-| ![Live console](docs/screenshots/live-console.png) | ![Attempt detail](docs/screenshots/attempt-detail.png) |
+### Integrity signals
+
+- Extension and automation signals: interface elements added to the page, known solver extensions from a registry that the
+  institution maintains, browsers controlled by automation software, and answers selected by script
+- Behaviour: copy, leave and paste sequences, large pastes into empty answers, typing that resembles transcription, answers
+  faster than reading, unusual pointer paths
+- Cohort analysis: pairs of attempts that share rare wrong answers and finished close together or from the same network
+- Essay replay that shows how a text grew, typed or pasted, based on its length
+
+### Anti-scraping
+
+- Invisible watermark with user and attempt id and a signature, and a pattern of look-alike letters per attempt
+- Hidden instruction for language models and hidden decoy option in multiple-choice and true/false questions
+- Optional scrambling of the text order in the page source, canvas rendering and renaming of the question text class
+- Leak decoder that names the attempt from which a published text was copied
+
+### Reporting and administration
+
+- Hints in plain language, for example "Question text of slot 5 was copied (158 characters), the quiz lost focus for
+  22 secs, and a 485-character text was pasted 0.9 s after returning."
+- Live console with filters, search and a question heatmap
+- Attempts report with sorting, filters and download, course overview and status page
+- Selection of the monitored question types. Drawing, JME, drag and drop, CodeRunner and LTI questions and questions with
+  an embedded frame are never changed
+- Events for all actions, a retention task, and backup and restore
+
+## Screenshots
+
+The images are mockups with invented data.
+
+**Live console with running attempts**
+
+![Live console with one card per running attempt and filters](docs/screenshots/live-console.png)
 
 | Leak decoder | Quiz settings |
 | --- | --- |
-| ![Leak decoder](docs/screenshots/decoder.png) | ![Quiz settings](docs/screenshots/quiz-settings.png) |
+| ![Leak decoder with the attempt found for a pasted text](docs/screenshots/decoder.png) | ![Shield section in the quiz settings](docs/screenshots/quiz-settings.png) |
 
-## Requirements
+## Compatibility
 
-- Moodle 4.5 LTS to 5.3 LTS (PHP 8.1 or later, as the Moodle version requires).
-- No PHP extensions or libraries beyond Moodle's own. No external services; the signature feed is optional.
-- Students need a browser with JavaScript. The Moodle App does not run Shield's browser code (see limitations).
+| | |
+| --- | --- |
+| Component | `quizaccess_shield` |
+| Install path | `mod/quiz/accessrule/shield` |
+| Moodle | 4.5 LTS to 5.3 LTS |
+| PHP | 8.1 or later, as required by the Moodle release |
+| Databases | PostgreSQL and MariaDB (tested), MySQL |
+| Release | 3.0.2-beta (beta) |
+| Dependencies | None. No external service is needed; the signature feed is optional. |
+
+Learners need a browser with JavaScript.
 
 ## Installation
 
-1. Copy the folder to `mod/quiz/accessrule/shield` (Moodle 5.1 and later: `public/mod/quiz/accessrule/shield`).
-2. Visit *Site administration > Notifications* to install.
+1. Download the ZIP file from the [releases page](https://github.com/Fliega/moodle-quizaccess_shield/releases) and upload
+   it under *Site administration > Plugins > Install plugins*. Alternatively, copy the plugin to
+   `mod/quiz/accessrule/shield` (`public/mod/quiz/accessrule/shield` in Moodle 5.1 and later).
+2. Open *Site administration > Notifications* and complete the installation.
 3. Open *Site administration > Plugins > Activity modules > Quiz > Shield status* and check the list.
 
-Or with Git:
-
-```
-git clone https://github.com/Fliega/moodle-quizaccess_shield.git mod/quiz/accessrule/shield
-```
-
-### Uninstalling
-
-*Site administration > Plugins > Plugins overview > Shield > Uninstall* removes the tables, settings, tasks and any tables kept from an earlier build.
+Uninstalling the plugin removes its tables, settings and tasks, including tables kept from an earlier build.
 
 ## Configuration
 
-Quick start:
+*Site administration > Plugins > Activity modules > Quiz > Shield: quiz integrity and anti-scraping*
 
-1. *Site administration > Plugins > Activity modules > Quiz > Shield: quiz integrity and anti-scraping*: keep the defaults, pick the monitored question types.
-2. In a quiz, open *Integrity and anti-scraping (Shield)*, set *Use Shield* to Yes and choose a mode.
-3. Give students who use screen readers the capability *Receive unmodified question text* (per quiz or course, or through a dedicated role).
-4. Optional: add known solver extensions to the local signature registry or point Shield to your institution's feed.
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| On for new quizzes | Off | Default of *Use Shield* in the quiz form |
+| Default mode | Silent | Mode for quizzes that turn Shield on |
+| Integrity notice before attempts | On | Learners confirm the notice in the modes Active proctor and High security |
+| Monitored question types | Multiple choice, true/false, short answer, essay, matching, select missing words, numerical | Other types are not touched |
+| Flush and heartbeat interval | 15 s | 1000 learners at 15 seconds cause about 67 requests per second |
+| Review and flag threshold | 50 and 100 | Score from which an attempt is marked |
+| Keep telemetry for (days) | 180 | Retention period |
 
-Settings are grouped into General, Question types, Telemetry and heartbeat, Scoring (thresholds and one weight per finding), Anti-scraping, Extension signatures and Retention. Every setting has a description of what it does and what changes when you change it.
-
-### Signature registry format
-
-```json
-{
-  "extensions": [
-    {"name": "Example solver", "browser": "chromium", "id": "abcdefghijklmnopabcdefghijklmnop", "probe": "assets/icon.png"}
-  ],
-  "selectors": ["#example-solver-root", "[data-example-solver]"]
-}
-```
-
-Shield ships with an empty registry on purpose. Extension ids and their web-accessible files change; keep the list with your institution's exam team.
+The [administration guide](docs/admin-guide.md) contains all settings, the score of each finding and the format of the
+signature registry. Shield ships with an empty registry.
 
 ## Usage
 
-- **Teachers**: quiz page > *Open the Shield integrity report*, or course *More > Quiz integrity (Shield)*. Tabs: Attempts, Live console, Question heatmap, Leak decoder.
-- **Proctors**: the live console refreshes every ten seconds while the tab is visible. In Active proctor and High security modes, flagged attempts also send a notification.
-- **Managers**: the site-wide leak decoder finds attempts of any quiz.
+1. In the quiz settings, open *Integrity and anti-scraping (Shield)*, set *Use Shield* to *Yes* and choose a mode.
+2. Give learners who use screen readers the capability *Receive unmodified question text*, per quiz or course or through a
+   dedicated role.
+3. During the quiz, use the live console. It refreshes every ten seconds while the tab is visible.
+4. Afterwards, choose *Open the Shield integrity report* on the quiz page, or *Quiz integrity (Shield)* in the course menu
+   under *More*. The report contains attempts, live console, question heatmap and leak decoder.
 
-### Scoring
-
-Each finding adds its weight, counted a limited number of times (for example *Answers selected by script*: 55, at most twice). An attempt is marked *Review* from 50 and *Flagged* from 100 by default. Tab switches and developer tools are context only and never move an attempt out of *Clean* on their own.
-
-| Finding | Default weight | Counted |
-| --- | ---: | ---: |
-| Known solver extension on the page / installed | 100 | 1 |
-| Browser controlled by automation software | 100 | 1 |
-| Hidden decoy option selected | 100 | 1 |
-| Copy, leave the quiz, paste | 85 | 2 |
-| Hidden instruction copied | 80 | 1 |
-| Question text came back in a paste | 70 | 2 |
-| Answers selected by script | 55 | 2 |
-| Large paste without typing | 50 | 2 |
-| Injected solver controls | 45 | 1 |
-| Heartbeat interruptions | 40 | 2 |
-| Answers faster than reading | 35 | 1 |
-| Even, fast typing without corrections | 30 | 2 |
-| Shared rare wrong answers | 30 | 1 |
-| Extension attached interface elements (not on the list) | 20 | 1 |
-| Unusual pointer movement | 20 | 2 |
-| Question text copied | 15 | 3 |
-| Developer tools possibly open (context) | 10 | 1 |
-| Quiz left (context) | 5 | 2 |
+Managers can use a site-wide leak decoder. It says whether the signature of a watermark is valid. If a website has removed
+the invisible characters, the decoder compares the pattern of look-alike letters.
 
 ## Capabilities
 
 | Capability | Context | Default roles | Purpose |
 | --- | --- | --- | --- |
-| `quizaccess/shield:viewreports` | Module | Teacher, editing teacher, manager | Reports, attempt detail, essay replay, heatmap, quiz-level decoder |
+| `quizaccess/shield:viewreports` | Module | Teacher, editing teacher, manager | Reports, attempt detail, essay replay, heatmap, leak decoder of the quiz |
 | `quizaccess/shield:liveproctor` | Module | Teacher, editing teacher, manager | Live console and notifications |
-| `quizaccess/shield:bypassobfuscation` | Module | none | Unmodified question text for assistive technology |
-| `quizaccess/shield:manage` | System | Manager | Site-wide decoder, status page |
+| `quizaccess/shield:bypassobfuscation` | Module | None | Unmodified question text for assistive technology |
+| `quizaccess/shield:manage` | System | Manager | Site-wide leak decoder and status page |
 
-The bypass capability is checked without "do anything", so administrators see the protected view unless it is given to them explicitly.
+The bypass capability has to be given explicitly. Administrators without it see the protected view as well. In quizzes with
+separate groups, teachers without *Access all groups* see and are notified about learners of their own groups only.
 
+## Web services
 
-## Privacy
+| Function | Purpose |
+| --- | --- |
+| `quizaccess_shield_record_events` | Stores telemetry and the heartbeat of an attempt |
+| `quizaccess_shield_get_signatures` | Returns the extension list for a running attempt |
+| `quizaccess_shield_get_live_hints` | Returns running attempts and new hints for the live console |
+| `quizaccess_shield_get_essay_replay` | Returns the development of one essay answer |
 
-Shield stores, per quiz attempt: a score and status, heartbeat counts, a random watermark seed, and events with timings and counts (never keystrokes, answer text or pasted text). Essay snapshots hold only the text length. The privacy provider exports and deletes all of it, including references to a deleted user in other students' collusion evidence. Exports never name the other student of a collusion finding. A scheduled task deletes data after the retention period (default 180 days), including tables an upgrade kept from an earlier build.
+## Security and privacy
 
-In quizzes with separate groups, teachers without *Access all groups* only see and get notifications about students of their own groups.
+- Shield stores per attempt a score and status, heartbeat counts, a random watermark seed, and events with timings and
+  counts. Keystrokes, answer text and pasted text are not stored. Essay snapshots contain only the length of the text.
+- The cohort analysis compares answers, finish times and the network addresses in the Moodle log.
+- Question text can contain a watermark with the user and attempt id. It shows from whose attempt a text was copied, not
+  who published it.
+- Shield sends no data to a language model or another external service. If a signature feed is configured, a scheduled task
+  downloads it daily.
+- The Privacy API is implemented for export and deletion, including references to a deleted learner in the findings of
+  others. Exports do not name the other learner of a finding.
+- Many institutions must inform learners in advance. In Silent mode no notice is shown, so mention Shield in the exam
+  rules.
 
-Many institutions must tell students about this processing in advance. Active proctor and High security modes show an integrity notice before the attempt; for Silent mode, mention Shield in your exam rules.
+## Backup and restore
+
+Backups contain the settings of the quiz and, if user data is included, the telemetry. When a course is restored, the other
+learner of a cohort finding is mapped to the restored user, or removed if that user is not part of the restore.
+
+## Accessibility
+
+Look-alike letters and a scrambled source order change what screen readers announce, and canvas text cannot be read by
+them. Learners who use assistive technology need the capability `quizaccess/shield:bypassobfuscation`.
 
 ## Known limitations
 
-- Content scripts of browser extensions run in an isolated JavaScript world. The `attachShadow` trap sees only scripts injected into the page itself; isolated scripts are caught through the DOM, synthetic clicks and the decoy, not through their stack.
-- Anti-scraping runs in the browser after the page loads. An extension that reads the page before that sees the original text. Plain HTTP scrapers with a stolen session would see unmodified HTML.
-- The heartbeat key is in the page. The server-issued nonce chain stops replayed heartbeats, but a determined user with developer tools can keep heartbeats running while scripts are otherwise tampered with.
-- Many legitimate extensions attach Shadow DOM (password managers, grammar tools). Unknown extensions are reported with a low weight and an explanation; add harmless ids to the allow list.
-- Look-alike letters and source-order scrambling change what screen readers announce. Students who need assistive technology must get the bypass capability.
-- Canvas mode only applies to plain-text questions (no images, tables, formulas or links).
-- The Moodle App does not run the browser code; attempts made there have no telemetry.
-- Question numbers in hints are slot numbers, which can differ from the displayed number when the quiz contains description items.
+- Browser extensions run in a separate JavaScript environment. The interface trap sees only scripts that are injected into
+  the page. Isolated scripts are detected through page changes, synthetic clicks and the decoy option.
+- Anti-scraping runs in the browser after the page has loaded. An extension that reads the page earlier, or a program that
+  requests the page with a stolen session, sees the original text.
+- The heartbeat key is part of the page. Server-issued values prevent replayed heartbeats, but a user with developer tools
+  can keep heartbeats running while other scripts are changed.
+- Many legitimate extensions, such as password managers and grammar tools, add interface elements. Unknown extensions are
+  reported with a low weight. Harmless ids can be added to the allow list.
+- Canvas rendering applies only to plain text without images, tables, formulas or links.
+- The Moodle app does not run the browser code. Attempts made there have no telemetry.
+- Question numbers in hints are slot numbers. They can differ from the displayed number if the quiz contains description
+  items.
 
 ## Roadmap
 
-- Server-side watermarking of question text through an output hook, when core offers one for question rendering.
-- Per-question exclusion in the quiz editor.
-- Shared, signed community feed format for extension signatures.
-- Report builder datasource for custom reports across quizzes.
-- Moodle App support for the integrity notice.
+- Watermarking of question text on the server, once Moodle offers a hook for question rendering
+- Exclusion of single questions in the quiz editor
+- Shared, signed feed format for extension signatures
+- Report builder data source for reports across quizzes
+- Integrity notice in the Moodle app
 
-## Contributing
+## Support and contributing
 
-Issues and pull requests are welcome. Please run `moodle-plugin-ci` locally (phpcs, phpdoc, mustache, grunt, PHPUnit, Behat) before opening a pull request, and rebuild the AMD files with `grunt amd`.
+- Questions, bug reports and feature requests: [SUPPORT.md](SUPPORT.md)
+- Security problems: [SECURITY.md](SECURITY.md)
+- Development and pull requests: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Version history: [CHANGELOG.md](CHANGELOG.md)
 
-## Licence
+## License
 
-Author: Fliega ([github.com/Fliega](https://github.com/Fliega)). Use at your own risk.
-
-© 2026 Fliega (https://github.com/Fliega) – GPL v3 or later
+Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
+Provided without warranty; use at your own risk.
