@@ -71,8 +71,10 @@ class essay_replay_viewed extends base {
      * @return \moodle_url
      */
     public function get_url() {
-        return new \moodle_url('/mod/quiz/accessrule/shield/report.php',
-            ['id' => $this->contextinstanceid, 'mode' => 'attempt', 'attempt' => $this->other['attemptid']]);
+        return new \moodle_url(
+            '/mod/quiz/accessrule/shield/report.php',
+            ['id' => $this->contextinstanceid, 'mode' => 'attempt', 'attempt' => $this->other['attemptid']]
+        );
     }
 
     /**

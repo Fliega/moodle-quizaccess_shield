@@ -46,6 +46,9 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
     /** @var int old id of the Shield attempt being processed */
     protected $currentold = 0;
 
+    /** @var int[] New event id => old attempt id of the partner, for partners restored later. */
+    protected $partners = [];
+
     /**
      * Quiz-level paths.
      *
@@ -112,8 +115,15 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
             $this->currentattemptid = (int)$newattemptid;
             $this->insert_attempt($data, (int)$newattemptid);
         } else {
-            restore_dbops::set_backup_ids_record($this->get_restoreid(), 'qsh_attempt', $this->currentold, 0, null, null,
-                $data);
+            restore_dbops::set_backup_ids_record(
+                $this->get_restoreid(),
+                'qsh_attempt',
+                $this->currentold,
+                0,
+                null,
+                null,
+                $data
+            );
         }
     }
 
@@ -148,6 +158,32 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
     }
 
     /**
+     * Replace the ids of the other student in a collusion event or hint, which are different after a restore.
+     *
+     * The finding stays when the other student was not restored, but names nobody.
+     *
+     * @param string $table events, hints or snapshots
+     * @param stdClass $data
+     * @return int old id of the partner attempt if it is not restored yet, else 0
+     */
+    protected function map_partner(string $table, stdClass $data): int {
+        if ($table === 'hints' && $data->hintcode === 'peer_collusion') {
+            $params = json_decode((string)$data->params, true) ?: [];
+            $params['partner'] = (int)$this->get_mappingid('user', (int)($params['partner'] ?? 0));
+            $data->params = json_encode($params);
+        }
+        if ($table !== 'events' || $data->eventtype !== 'peer_collusion') {
+            return 0;
+        }
+        $evidence = json_decode((string)$data->evidence, true) ?: [];
+        $oldattemptid = (int)($evidence['partnerattemptid'] ?? 0);
+        $evidence['partnerattemptid'] = (int)$this->get_mappingid('quiz_attempt', $oldattemptid);
+        $evidence['partneruserid'] = (int)$this->get_mappingid('user', (int)($evidence['partneruserid'] ?? 0));
+        $data->evidence = json_encode($evidence);
+        return $evidence['partnerattemptid'] ? 0 : $oldattemptid;
+    }
+
+    /**
      * Insert or park a child row.
      *
      * @param string $table events, hints or snapshots
@@ -162,11 +198,19 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
         if ($this->currentattemptid) {
             unset($data->id);
             $data->attemptid = $this->currentattemptid;
-            if ($table === 'hints' && $DB->record_exists('quizaccess_shield_hints',
-                    ['attemptid' => $data->attemptid, 'hintcode' => $data->hintcode])) {
+            if (
+                $table === 'hints' && $DB->record_exists(
+                    'quizaccess_shield_hints',
+                    ['attemptid' => $data->attemptid, 'hintcode' => $data->hintcode]
+                )
+            ) {
                 return;
             }
-            $DB->insert_record('quizaccess_shield_' . $table, $data);
+            $partnerattemptid = $this->map_partner($table, $data);
+            $newid = $DB->insert_record('quizaccess_shield_' . $table, $data);
+            if ($partnerattemptid) {
+                $this->partners[$newid] = $partnerattemptid;
+            }
             return;
         }
         $data->parentold = $this->currentold;
@@ -219,6 +263,12 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
      */
     protected function attach_parked(): void {
         global $DB;
+        foreach ($this->partners as $eventid => $oldattemptid) {
+            $evidence = json_decode((string)$DB->get_field('quizaccess_shield_events', 'evidence', ['id' => $eventid]), true);
+            $evidence['partnerattemptid'] = (int)$this->get_mappingid('quiz_attempt', $oldattemptid);
+            $DB->set_field('quizaccess_shield_events', 'evidence', json_encode($evidence), ['id' => $eventid]);
+        }
+        $this->partners = [];
         $restoreid = $this->get_restoreid();
         $attempts = [];
         $rs = $DB->get_recordset('backup_ids_temp', ['backupid' => $restoreid, 'itemname' => 'qsh_attempt']);
@@ -241,10 +291,15 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
             $attemptid = $attempts[(int)$info->parentold];
             unset($info->id, $info->parentold, $info->table);
             $info->attemptid = $attemptid;
-            if ($table === 'hints' && $DB->record_exists('quizaccess_shield_hints',
-                    ['attemptid' => $attemptid, 'hintcode' => $info->hintcode])) {
+            if (
+                $table === 'hints' && $DB->record_exists(
+                    'quizaccess_shield_hints',
+                    ['attemptid' => $attemptid, 'hintcode' => $info->hintcode]
+                )
+            ) {
                 continue;
             }
+            $this->map_partner($table, $info);
             $DB->insert_record('quizaccess_shield_' . $table, $info);
         }
         $rs->close();

@@ -56,8 +56,10 @@ final class events_test extends \advanced_testcase {
             ->create_event((int)$attempt->id, 'webdriver');
         $sink = $this->redirectEvents();
         local\risk_scorer::rescore($row, 2);
-        $events = array_values(array_filter($sink->get_events(),
-            static fn($e) => $e instanceof event\attempt_status_changed));
+        $events = array_values(array_filter(
+            $sink->get_events(),
+            static fn($e) => $e instanceof event\attempt_status_changed
+        ));
         $this->assertCount(1, $events);
         $event = $events[0];
         $this->assertSame($context->id, $event->get_context()->id);

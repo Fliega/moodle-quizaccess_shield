@@ -26,6 +26,7 @@
 require_once(__DIR__ . '/../../../../config.php');
 
 use quizaccess_shield\event\course_index_viewed;
+use quizaccess_shield\local\attempt_manager;
 
 $courseid = required_param('id', PARAM_INT);
 $course = get_course($courseid);
@@ -45,15 +46,13 @@ $cms = $modinfo->get_instances_of('quiz');
 if ($cms) {
     $quizids = array_map(static fn($cm) => (int)$cm->instance, $cms);
     [$insql, $params] = $DB->get_in_or_equal(array_values($quizids), SQL_PARAMS_NAMED);
-    $settings = $DB->get_records_select('quizaccess_shield_settings', "quizid $insql AND enabled = 1", $params, '',
-        'quizid, tier');
-    $counts = $DB->get_records_sql("SELECT sa.quizid, COUNT(1) AS attempts,
-                                           SUM(CASE WHEN sa.status = 'review' THEN 1 ELSE 0 END) AS review,
-                                           SUM(CASE WHEN sa.status = 'flagged' THEN 1 ELSE 0 END) AS flagged
-                                      FROM {quizaccess_shield_attempts} sa
-                                      JOIN {quiz_attempts} qa ON qa.id = sa.attemptid AND qa.preview = 0
-                                     WHERE sa.quizid $insql
-                                  GROUP BY sa.quizid", $params);
+    $settings = $DB->get_records_select(
+        'quizaccess_shield_settings',
+        "quizid $insql AND enabled = 1",
+        $params,
+        '',
+        'quizid, tier'
+    );
     foreach ($cms as $cm) {
         if (!$cm->uservisible || !isset($settings[$cm->instance])) {
             continue;
@@ -62,13 +61,13 @@ if ($cms) {
         if (!has_capability('quizaccess/shield:viewreports', $cmcontext)) {
             continue;
         }
-        $count = $counts[$cm->instance] ?? null;
+        $count = attempt_manager::counts($cm);
         $quizzes[] = [
             'name' => $cm->get_formatted_name(),
             'tierlabel' => get_string('tier' . (int)$settings[$cm->instance]->tier, 'quizaccess_shield'),
-            'attempts' => (int)($count->attempts ?? 0),
-            'review' => (int)($count->review ?? 0),
-            'flagged' => (int)($count->flagged ?? 0),
+            'attempts' => $count['attempts'],
+            'review' => $count['review'],
+            'flagged' => $count['flagged'],
             'reporturl' => (new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $cm->id]))->out(false),
             'liveurl' => (new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $cm->id, 'mode' => 'live']))
                 ->out(false),

@@ -30,6 +30,7 @@ use core_external\external_api;
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
+require_once($CFG->dirroot . '/webservice/tests/helpers.php');
 require_once(__DIR__ . '/../test_helper.php');
 
 /**
@@ -54,6 +55,7 @@ final class record_events_test extends \externallib_advanced_testcase {
         [$course, $quiz] = $this->create_shield_quiz(['tier' => 1]);
         [$user, $attempt] = $this->start_attempt($course, $quiz);
         $this->setUser($user);
+        $_POST['sesskey'] = sesskey();
 
         $response = external_api::call_external_function('quizaccess_shield_record_events', [
             'attemptid' => $attempt->id,
@@ -87,6 +89,7 @@ final class record_events_test extends \externallib_advanced_testcase {
         [$course, $quiz] = $this->create_shield_quiz(['tier' => 2]);
         [$user, $attempt] = $this->start_attempt($course, $quiz);
         $this->setUser($user);
+        $_POST['sesskey'] = sesskey();
         $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$attempt->id, (int)$user->id);
         $sig = hash_hmac('sha256', $attempt->id . ':' . $row->hbnonce . ':1', $row->hbkey);
 
@@ -100,8 +103,9 @@ final class record_events_test extends \externallib_advanced_testcase {
 
         // Pretend the last heartbeat was two minutes ago.
         $DB->set_field('quizaccess_shield_attempts', 'lastheartbeat', time() - 120, ['id' => $row->id]);
+        $sig = hash_hmac('sha256', $attempt->id . ':' . $next . ':2', $row->hbkey);
         external_api::call_external_function('quizaccess_shield_record_events', [
-            'attemptid' => $attempt->id, 'heartbeat' => true, 'nonce' => $next, 'seq' => 2,
+            'attemptid' => $attempt->id, 'heartbeat' => true, 'nonce' => $next, 'signature' => $sig, 'seq' => 2,
         ]);
         $this->assertTrue($DB->record_exists('quizaccess_shield_events', ['attemptid' => $attempt->id,
             'eventtype' => 'heartbeat_gap']));
@@ -115,6 +119,61 @@ final class record_events_test extends \externallib_advanced_testcase {
     }
 
     /**
+     * A heartbeat without a signature is invalid on https, where every browser can sign, and accepted on plain http.
+     */
+    public function test_heartbeat_without_signature(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 2]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$attempt->id, (int)$user->id);
+        $invalid = ['attemptid' => $attempt->id, 'eventtype' => 'heartbeat_invalid'];
+
+        $CFG->wwwroot = 'https://www.example.com/moodle';
+        \quizaccess_shield\local\recorder::heartbeat($row, $row->hbnonce, '', 1, time());
+        $this->assertEquals(0, $row->heartbeatcount);
+        $settings = (object)['tier' => 2];
+        \quizaccess_shield\local\recorder::process(
+            $row,
+            $settings,
+            [],
+            ['nonce' => $row->hbnonce, 'signature' => '', 'seq' => 2]
+        );
+        $this->assertSame(1, $DB->count_records('quizaccess_shield_events', $invalid));
+
+        $CFG->wwwroot = 'http://www.example.com/moodle';
+        \quizaccess_shield\local\recorder::process(
+            $row,
+            $settings,
+            [],
+            ['nonce' => $row->hbnonce, 'signature' => '', 'seq' => 3]
+        );
+        $this->assertSame(1, $DB->count_records('quizaccess_shield_events', $invalid));
+        $this->assertEquals(1, $row->heartbeatcount);
+    }
+
+    /**
+     * Invalid heartbeats stop at the event limit of an attempt.
+     */
+    public function test_invalid_heartbeats_are_limited(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('maxevents', 2, 'quizaccess_shield');
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 2]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$attempt->id, (int)$user->id);
+        for ($seq = 1; $seq <= 5; $seq++) {
+            \quizaccess_shield\local\recorder::process(
+                $row,
+                (object)['tier' => 2],
+                [],
+                ['nonce' => 'wrong', 'signature' => '', 'seq' => $seq]
+            );
+        }
+        $this->assertSame(2, $DB->count_records('quizaccess_shield_events', ['attemptid' => $attempt->id]));
+    }
+
+    /**
      * Another user's attempt is refused.
      */
     public function test_not_own_attempt(): void {
@@ -124,6 +183,7 @@ final class record_events_test extends \externallib_advanced_testcase {
         $other = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->enrol_user($other->id, $course->id, 'student');
         $this->setUser($other);
+        $_POST['sesskey'] = sesskey();
         $response = external_api::call_external_function('quizaccess_shield_record_events', ['attemptid' => $attempt->id]);
         $this->assertTrue($response['error']);
     }
@@ -141,13 +201,16 @@ final class record_events_test extends \externallib_advanced_testcase {
         [$course, $quiz] = $this->create_shield_quiz(['tier' => 1]);
         [$user, $attempt] = $this->start_attempt($course, $quiz);
         $this->setUser($user);
+        $_POST['sesskey'] = sesskey();
         $events = [];
         foreach (['a', 'b', 'c'] as $letter) {
             $events[] = ['type' => 'shadow_dom',
                 'data' => json_encode(['scheme' => 'chrome-extension', 'id' => str_repeat($letter, 32)])];
         }
-        external_api::call_external_function('quizaccess_shield_record_events',
-            ['attemptid' => $attempt->id, 'events' => $events]);
+        external_api::call_external_function(
+            'quizaccess_shield_record_events',
+            ['attemptid' => $attempt->id, 'events' => $events]
+        );
         $types = $DB->get_fieldset_select('quizaccess_shield_events', 'eventtype', 'attemptid = ? ORDER BY id', [$attempt->id]);
         $this->assertSame(['shadow_dom_ext', 'shadow_dom_unlisted'], $types);
     }

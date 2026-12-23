@@ -1,4 +1,4 @@
-@quizaccess @quizaccess_shield
+@quizaccess @quizaccess_shield @accessibility
 Feature: Shield reports for teachers
   In order to review integrity findings
   As a teacher

@@ -31,6 +31,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use quizaccess_shield\event\essay_replay_viewed;
+use quizaccess_shield\local\group_access;
 
 /**
  * Essay construction timeline of one question in an attempt.
@@ -71,10 +72,16 @@ class get_essay_replay extends external_api {
         $context = \context_module::instance($cm->id);
         self::validate_context($context);
         require_capability('quizaccess/shield:viewreports', $context);
+        group_access::require_can_see($cm, (int)$attempt->userid);
 
-        $records = $DB->get_records('quizaccess_shield_snapshots',
-            ['attemptid' => $attempt->id, 'slot' => $params['slot']], 'clientms ASC, id ASC',
-            'id, charcount, deltatype, wpmestimate, clientms', 0, self::MAX_SNAPSHOTS);
+        $records = $DB->get_records(
+            'quizaccess_shield_snapshots',
+            ['attemptid' => $attempt->id, 'slot' => $params['slot']],
+            'clientms ASC, id ASC',
+            'id, charcount, deltatype, wpmestimate, clientms',
+            0,
+            self::MAX_SNAPSHOTS
+        );
         $snapshots = [];
         $start = null;
         $typed = 0;

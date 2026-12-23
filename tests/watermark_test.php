@@ -60,6 +60,23 @@ final class watermark_test extends \basic_testcase {
     }
 
     /**
+     * Signed canaries decode like the ones of earlier versions, and only the seed of the attempt gives a valid signature.
+     */
+    public function test_canary_signature(): void {
+        $seed = '5f1c2a9e0b7d4c3a8e6f1b2d3c4a5e6f';
+        $bits = watermark::signed_bits(4029, 8814, $seed);
+        $this->assertSame(watermark::BITS + watermark::SIGNATURE_BITS, strlen($bits));
+        $signed = 'Text ' . watermark::MARK . strtr($bits, ['0' => watermark::ZW0, '1' => watermark::ZW1]) . watermark::MARK;
+        $unsigned = 'Text ' . watermark::canary(4029, 8814);
+        $expected = [['userid' => 4029, 'attemptid' => 8814, 'occurrences' => 1]];
+        $this->assertSame($expected, watermark::decode_all($signed));
+        $this->assertSame($expected, watermark::decode_all($unsigned));
+        $this->assertTrue(watermark::is_signed($signed, 4029, 8814, $seed));
+        $this->assertFalse(watermark::is_signed($signed, 4029, 8814, str_repeat('f', 32)));
+        $this->assertFalse(watermark::is_signed($unsigned, 4029, 8814, $seed));
+    }
+
+    /**
      * Known vector shared with amd/src/antiscrape.js.
      */
     public function test_fnv1a_vector(): void {

@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable no-nested-ternary */
+
 /** Question types that are never touched, also when the server sends no list. */
 const DEFAULT_EXCLUDED = ['drawing', 'jme', 'ddimageortext', 'ddmarker', 'ddwtos', 'coderunner', 'lti'];
 

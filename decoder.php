@@ -27,6 +27,7 @@ require_once(__DIR__ . '/../../../../config.php');
 
 use quizaccess_shield\event\leak_decoded;
 use quizaccess_shield\form\decoder_form;
+use quizaccess_shield\local\group_access;
 use quizaccess_shield\local\watermark;
 
 $cmid = optional_param('id', 0, PARAM_INT);
@@ -65,29 +66,35 @@ if ($data = $form->get_data()) {
     // 1. Zero-width canaries: exact user and attempt, checksum verified.
     foreach (watermark::decode_all($text) as $found) {
         $params = ['attemptid' => $found['attemptid']];
-        $sql = "SELECT sa.attemptid, sa.userid, sa.quizid, q.name AS quizname
+        $sql = "SELECT sa.attemptid, sa.userid, sa.quizid, sa.canaryseed, q.name AS quizname
                   FROM {quizaccess_shield_attempts} sa
                   JOIN {quiz} q ON q.id = sa.quizid
                  WHERE sa.attemptid = :attemptid";
         $row = $DB->get_record_sql($sql, $params);
-        // Teachers only see attempts of their quiz; the canary must also agree with the stored owner.
-        $known = $row && (int)$row->userid === $found['userid'] && (!$quiz || (int)$row->quizid === (int)$quiz->id);
+        // Teachers only see attempts of their quiz and their groups; the canary must also agree with the stored owner.
+        $visible = !$quiz || ($row && (int)$row->quizid === (int)$quiz->id && group_access::can_see($cm, (int)$row->userid));
+        $known = $row && (int)$row->userid === $found['userid'] && $visible;
         if (!$known && $quiz) {
             continue;
         }
         $user = $known ? core_user::get_user($found['userid']) : null;
         $detailurl = '';
+        $method = 'method_canary';
         if ($known) {
+            $signed = watermark::is_signed($text, $found['userid'], $found['attemptid'], (string)$row->canaryseed);
+            $method = $signed ? 'method_canarysigned' : 'method_canaryunsigned';
             $targetcm = $cmid ?: (int)get_coursemodule_from_instance('quiz', $row->quizid, 0, false, MUST_EXIST)->id;
-            $detailurl = (new moodle_url('/mod/quiz/accessrule/shield/report.php',
-                ['id' => $targetcm, 'mode' => 'attempt', 'attempt' => $found['attemptid']]))->out(false);
+            $detailurl = (new moodle_url(
+                '/mod/quiz/accessrule/shield/report.php',
+                ['id' => $targetcm, 'mode' => 'attempt', 'attempt' => $found['attemptid']]
+            ))->out(false);
         }
         $matches[] = [
             'fullname' => $user ? fullname($user) : get_string('unknownuserid', 'quizaccess_shield', $found['userid']),
             'quiz' => $known ? format_string($row->quizname) : '-',
             'attemptid' => $found['attemptid'],
             'userid' => $found['userid'],
-            'method' => get_string('method_canary', 'quizaccess_shield'),
+            'method' => get_string($method, 'quizaccess_shield'),
             'occurrences' => $found['occurrences'],
             'known' => $known,
             'detailurl' => $detailurl,
@@ -97,8 +104,16 @@ if ($data = $form->get_data()) {
 
     // 2. Homoglyph fingerprint: compares the leak with the seed of every attempt of this quiz.
     if ($quiz && !empty($data->homoglyphscan) && watermark::has_homoglyphs($text)) {
-        $rs = $DB->get_recordset('quizaccess_shield_attempts', ['quizid' => $quiz->id], '', 'id, attemptid, userid, canaryseed',
-            0, 20000);
+        [$groupsql, $groupparams] = group_access::sql($cm, '{quizaccess_shield_attempts}.userid');
+        $rs = $DB->get_recordset_select(
+            'quizaccess_shield_attempts',
+            "quizid = :quizid AND $groupsql",
+            ['quizid' => $quiz->id] + $groupparams,
+            '',
+            'id, attemptid, userid, canaryseed',
+            0,
+            20000
+        );
         $candidates = [];
         foreach ($rs as $row) {
             $score = watermark::homoglyph_score($text, (string)$row->canaryseed);
@@ -125,8 +140,10 @@ if ($data = $form->get_data()) {
                 ]),
                 'occurrences' => $candidate['score']['matches'],
                 'known' => true,
-                'detailurl' => (new moodle_url('/mod/quiz/accessrule/shield/report.php',
-                    ['id' => $cmid, 'mode' => 'attempt', 'attempt' => $row->attemptid]))->out(false),
+                'detailurl' => (new moodle_url(
+                    '/mod/quiz/accessrule/shield/report.php',
+                    ['id' => $cmid, 'mode' => 'attempt', 'attempt' => $row->attemptid]
+                ))->out(false),
             ];
         }
     }

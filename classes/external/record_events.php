@@ -78,8 +78,14 @@ class record_events extends external_api {
      * @param array $events
      * @return array
      */
-    public static function execute(int $attemptid, bool $heartbeat = false, string $nonce = '', string $signature = '',
-            int $seq = 0, array $events = []): array {
+    public static function execute(
+        int $attemptid,
+        bool $heartbeat = false,
+        string $nonce = '',
+        string $signature = '',
+        int $seq = 0,
+        array $events = []
+    ): array {
         $params = self::validate_parameters(self::execute_parameters(), [
             'attemptid' => $attemptid, 'heartbeat' => $heartbeat, 'nonce' => $nonce, 'signature' => $signature,
             'seq' => $seq, 'events' => $events,

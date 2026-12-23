@@ -72,8 +72,13 @@ class analyse_collusion extends \core\task\scheduled_task {
             $result = collusion_analyzer::analyse((int)$item->quizid);
             $DB->set_field('quizaccess_shield_settings', 'collusionrun', (int)$item->lastfinish, ['id' => $item->id]);
             \cache::make('quizaccess_shield', 'quizsettings')->delete((int)$item->quizid);
-            mtrace(sprintf('quizaccess_shield: quiz %d, %d attempt(s), %d pair(s), %.2fs.', $item->quizid,
-                $result['attempts'], count($result['pairs']), microtime(true) - $start));
+            mtrace(sprintf(
+                'quizaccess_shield: quiz %d, %d attempt(s), %d pair(s), %.2fs.',
+                $item->quizid,
+                $result['attempts'],
+                count($result['pairs']),
+                microtime(true) - $start
+            ));
             $cm = get_coursemodule_from_instance('quiz', $item->quizid, 0, false, IGNORE_MISSING);
             if ($cm) {
                 collusion_analysed::fire(\context_module::instance($cm->id), collusion_analysed::automatic([

@@ -87,7 +87,7 @@ final class rule_test extends \advanced_testcase {
         $config = local\attempt_manager::client_config($row, $settings, (int)$cm->id, false, true);
         $this->assertLessThan(1024, strlen(json_encode($config)));
         $this->assertSame(1, $config['f']['cv']);
-        $this->assertSame(68, strlen($config['b']));
+        $this->assertSame(100, strlen($config['b']));
         $bypass = local\attempt_manager::client_config($row, $settings, (int)$cm->id, true, true);
         $this->assertArrayNotHasKey('s', $bypass);
         $this->assertSame([], $bypass['f']);

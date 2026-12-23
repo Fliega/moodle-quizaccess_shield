@@ -28,6 +28,7 @@ namespace quizaccess_shield\task;
 use quizaccess_shield\event\logs_pruned;
 use quizaccess_shield\local\attempt_manager;
 use quizaccess_shield\local\config;
+use quizaccess_shield\local\schema_guard;
 
 /**
  * Deletes telemetry older than the retention period, and data of attempts that no longer exist.
@@ -62,8 +63,15 @@ class cleanup_logs extends \core\task\scheduled_task {
         $start = microtime(true);
         $expired = 0;
         do {
-            $ids = array_map('intval', array_column($DB->get_records_select('quizaccess_shield_attempts',
-                'timemodified < ?', [$cutoff], 'id ASC', 'id, attemptid', 0, self::BATCH), 'attemptid'));
+            $ids = array_map('intval', array_column($DB->get_records_select(
+                'quizaccess_shield_attempts',
+                'timemodified < ?',
+                [$cutoff],
+                'id ASC',
+                'id, attemptid',
+                0,
+                self::BATCH
+            ), 'attemptid'));
             attempt_manager::delete_attempts($ids);
             $expired += count($ids);
         } while (count($ids) === self::BATCH);
@@ -74,11 +82,20 @@ class cleanup_logs extends \core\task\scheduled_task {
                                            WHERE qa.id IS NULL");
         attempt_manager::delete_attempts($orphans);
 
-        mtrace(sprintf('quizaccess_shield: removed %d expired and %d orphaned attempt record(s) in %.2fs.',
-            $expired, count($orphans), microtime(true) - $start));
+        mtrace(sprintf(
+            'quizaccess_shield: removed %d expired and %d orphaned attempt record(s) in %.2fs.',
+            $expired,
+            count($orphans),
+            microtime(true) - $start
+        ));
+        if (schema_guard::drop_expired_tables($cutoff)) {
+            mtrace('quizaccess_shield: dropped tables kept from an earlier version.');
+        }
         if ($expired + count($orphans) > 0) {
-            logs_pruned::fire(\context_system::instance(),
-                logs_pruned::automatic(['days' => $days, 'attempts' => $expired + count($orphans)]));
+            logs_pruned::fire(
+                \context_system::instance(),
+                logs_pruned::automatic(['days' => $days, 'attempts' => $expired + count($orphans)])
+            );
         }
     }
 }

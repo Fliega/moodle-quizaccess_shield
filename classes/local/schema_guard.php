@@ -109,7 +109,42 @@ final class schema_guard {
             $dbman->install_one_table_from_xmldb_file(self::install_file(), $name);
             $renamed[] = $name;
         }
+        if ($renamed) {
+            set_config('oldtablessince', time(), 'quizaccess_shield');
+        }
         return $renamed;
+    }
+
+    /**
+     * Whether there are tables renamed by reconcile().
+     *
+     * @return bool
+     */
+    public static function has_renamed_tables(): bool {
+        global $DB;
+        $dbman = $DB->get_manager();
+        foreach (array_keys(self::expected_tables()) as $name) {
+            if ($dbman->table_exists(self::renamed_name($name))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Drop renamed tables when the retention period is over. They may hold data about students.
+     *
+     * @param int $cutoff drop them if they were renamed before this time
+     * @return bool whether they were dropped
+     */
+    public static function drop_expired_tables(int $cutoff): bool {
+        $since = (int)get_config('quizaccess_shield', 'oldtablessince');
+        if (!$since || $since >= $cutoff) {
+            return false;
+        }
+        self::drop_renamed_tables();
+        unset_config('oldtablessince', 'quizaccess_shield');
+        return true;
     }
 
     /**

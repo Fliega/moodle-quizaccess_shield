@@ -70,8 +70,10 @@ class report_viewed extends base {
      * @return \moodle_url
      */
     public function get_url() {
-        return new \moodle_url('/mod/quiz/accessrule/shield/report.php',
-            ['id' => $this->contextinstanceid, 'mode' => $this->other['mode']]);
+        return new \moodle_url(
+            '/mod/quiz/accessrule/shield/report.php',
+            ['id' => $this->contextinstanceid, 'mode' => $this->other['mode']]
+        );
     }
 
     /**

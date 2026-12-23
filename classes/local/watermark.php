@@ -30,8 +30,9 @@ namespace quizaccess_shield\local;
 /**
  * Invisible canary watermark and homoglyph fingerprint.
  *
- * Canary: 32-bit user id + 32-bit attempt id + CRC-4, written as zero-width characters between two
- * invisible separators. The browser inserts it into question text (antiscrape.js); the decoder reads it back.
+ * Canary: 32-bit user id + 32-bit attempt id + CRC-4 + 32-bit signature made with the seed of the attempt,
+ * written as zero-width characters between two invisible separators. The browser inserts it into question text
+ * (antiscrape.js); the decoder reads it back.
  *
  * Homoglyphs: for each Latin word of four or more letters a hash of (attempt seed, word) decides whether one
  * letter is swapped for a Cyrillic look-alike. The same rule in PHP and JavaScript lets the decoder match leaked
@@ -51,6 +52,8 @@ final class watermark {
     public const MARK = "\u{2063}";
     /** Payload length in bits. */
     public const BITS = 68;
+    /** Bits of the signature after the checksum. */
+    public const SIGNATURE_BITS = 32;
 
     /** Latin letters and their Cyrillic look-alikes used for fingerprinting. */
     public const HOMOGLYPHS = [
@@ -91,6 +94,36 @@ final class watermark {
      */
     public static function canary(int $userid, int $attemptid): string {
         return self::MARK . strtr(self::encode_bits($userid, $attemptid), ['0' => self::ZW0, '1' => self::ZW1]) . self::MARK;
+    }
+
+    /**
+     * Bits of a canary with the signature that only the browser of this attempt and the server can make.
+     *
+     * The signature follows the checksum, so marks without one, written by versions before 3.0.2, decode the same way.
+     *
+     * @param int $userid
+     * @param int $attemptid
+     * @param string $seed watermark seed of the attempt
+     * @return string
+     */
+    public static function signed_bits(int $userid, int $attemptid, string $seed): string {
+        $signature = substr(hash_hmac('sha256', "canary|$userid|$attemptid", $seed), 0, self::SIGNATURE_BITS / 4);
+        return self::encode_bits($userid, $attemptid)
+            . str_pad(decbin((int)hexdec($signature)), self::SIGNATURE_BITS, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Whether a text has the canary of an attempt with a valid signature.
+     *
+     * @param string $text
+     * @param int $userid
+     * @param int $attemptid
+     * @param string $seed watermark seed of the attempt
+     * @return bool
+     */
+    public static function is_signed(string $text, int $userid, int $attemptid, string $seed): bool {
+        $bits = self::signed_bits($userid, $attemptid, $seed);
+        return str_contains($text, strtr($bits, ['0' => self::ZW0, '1' => self::ZW1]));
     }
 
     /**
@@ -196,7 +229,7 @@ final class watermark {
      * @return string
      */
     public static function apply_homoglyphs(string $seed, string $text): string {
-        return preg_replace_callback('/[A-Za-z]{4,}/', static function(array $m) use ($seed): string {
+        return preg_replace_callback('/[A-Za-z]{4,}/', static function (array $m) use ($seed): string {
             $word = $m[0];
             $index = self::plan($seed, $word);
             if ($index === null) {
@@ -265,7 +298,7 @@ final class watermark {
             }
         }
         $total = $matches + $mismatches;
-        return ['matches' => $matches, 'mismatches' => $mismatches, 'score' => $total ? $matches / $total : 0.0];
+        return ['matches' => $matches, 'mismatches' => $mismatches, 'score' => $total ? (float)($matches / $total) : 0.0];
     }
 
     /**

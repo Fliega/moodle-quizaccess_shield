@@ -51,8 +51,12 @@ class decoder_form extends \moodleform {
         $mform = $this->_form;
         $mform->addElement('hidden', 'id', $this->_customdata['cmid'] ?? 0);
         $mform->setType('id', PARAM_INT);
-        $mform->addElement('textarea', 'leaked', get_string('leakedtext', 'quizaccess_shield'),
-            ['rows' => 14, 'cols' => 80, 'class' => 'qsh-decoder-input', 'spellcheck' => 'false']);
+        $mform->addElement(
+            'textarea',
+            'leaked',
+            get_string('leakedtext', 'quizaccess_shield'),
+            ['rows' => 14, 'cols' => 80, 'class' => 'qsh-decoder-input', 'spellcheck' => 'false']
+        );
         $mform->setType('leaked', PARAM_RAW);
         $mform->addRule('leaked', null, 'required', null, 'client');
         $mform->addHelpButton('leaked', 'leakedtext', 'quizaccess_shield');

@@ -29,6 +29,7 @@ use core_reportbuilder\system_report_factory;
 use quizaccess_shield\event\live_console_viewed;
 use quizaccess_shield\event\report_viewed;
 use quizaccess_shield\local\attempt_manager;
+use quizaccess_shield\local\group_access;
 use quizaccess_shield\local\heatmap;
 use quizaccess_shield\local\hint_engine;
 use quizaccess_shield\local\quiz_settings_store;
@@ -76,32 +77,39 @@ foreach (['overview', 'live', 'heatmap'] as $tabmode) {
     if ($tabmode === 'live' && !has_capability('quizaccess/shield:liveproctor', $context)) {
         continue;
     }
-    $tabs[] = new tabobject($tabmode, new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $cmid, 'mode' => $tabmode]),
-        get_string('mode_' . $tabmode, 'quizaccess_shield'));
+    $tabs[] = new tabobject(
+        $tabmode,
+        new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $cmid, 'mode' => $tabmode]),
+        get_string('mode_' . $tabmode, 'quizaccess_shield')
+    );
 }
 if (has_capability('quizaccess/shield:viewreports', $context)) {
-    $tabs[] = new tabobject('decoder', new moodle_url('/mod/quiz/accessrule/shield/decoder.php', ['id' => $cmid]),
-        get_string('decoder', 'quizaccess_shield'));
+    $tabs[] = new tabobject(
+        'decoder',
+        new moodle_url('/mod/quiz/accessrule/shield/decoder.php', ['id' => $cmid]),
+        get_string('decoder', 'quizaccess_shield')
+    );
 }
 echo $OUTPUT->tabtree($tabs, $mode === 'attempt' ? 'overview' : $mode);
 
 switch ($mode) {
     case 'overview':
-        $report = system_report_factory::create(attempts::class, $context, 'quizaccess_shield', '', 0,
-            ['quizid' => (int)$quiz->id, 'cmid' => (int)$cm->id]);
+        $report = system_report_factory::create(attempts::class, $context, 'quizaccess_shield');
         echo html_writer::tag('p', get_string('overviewintro', 'quizaccess_shield'), ['class' => 'text-body-secondary']);
         echo $report->output();
         break;
 
     case 'attempt':
         $row = attempt_manager::get($attemptid);
-        if (!$row || $row->quizid !== (int)$quiz->id) {
+        if (!$row || $row->quizid !== (int)$quiz->id || !group_access::can_see($cm, $row->userid)) {
             echo $OUTPUT->notification(get_string('noattemptdata', 'quizaccess_shield'), 'warning');
             break;
         }
         $user = core_user::get_user($row->userid);
-        $hints = array_map([hint_engine::class, 'render'],
-            $DB->get_records('quizaccess_shield_hints', ['attemptid' => $row->attemptid]));
+        $hints = array_map(
+            static fn($hint) => hint_engine::render($hint, $cm),
+            $DB->get_records('quizaccess_shield_hints', ['attemptid' => $row->attemptid])
+        );
         usort($hints, static fn($a, $b) => [hint_engine::severity_rank($a['severity']), -$a['weight']]
             <=> [hint_engine::severity_rank($b['severity']), -$b['weight']]);
         foreach ($hints as &$hint) {
@@ -113,10 +121,19 @@ switch ($mode) {
         }
         unset($hint);
         $events = [];
-        $records = $DB->get_records('quizaccess_shield_events', ['attemptid' => $row->attemptid], 'clientms DESC, id DESC',
-            'id, eventtype, slot, weight, evidence, timecreated', 0, 300);
+        $records = $DB->get_records(
+            'quizaccess_shield_events',
+            ['attemptid' => $row->attemptid],
+            'clientms DESC, id DESC',
+            'id, eventtype, slot, weight, evidence, timecreated',
+            0,
+            300
+        );
         foreach ($records as $record) {
             $evidence = json_decode((string)$record->evidence, true) ?: [];
+            if (!empty($evidence['partneruserid']) && !group_access::can_see($cm, (int)$evidence['partneruserid'])) {
+                unset($evidence['partneruserid'], $evidence['partnerattemptid']);
+            }
             $parts = [];
             foreach ($evidence as $key => $value) {
                 $parts[] = $key . ': ' . (is_bool($value) ? ($value ? 'yes' : 'no') : (string)$value);
@@ -130,8 +147,12 @@ switch ($mode) {
             ];
         }
         $essays = [];
-        foreach ($DB->get_fieldset_sql('SELECT DISTINCT slot FROM {quizaccess_shield_snapshots} WHERE attemptid = ? ORDER BY slot',
-                [$row->attemptid]) as $slot) {
+        foreach (
+            $DB->get_fieldset_sql(
+                'SELECT DISTINCT slot FROM {quizaccess_shield_snapshots} WHERE attemptid = ? ORDER BY slot',
+                [$row->attemptid]
+            ) as $slot
+        ) {
             $essays[] = ['slot' => (int)$slot, 'attemptid' => $row->attemptid];
         }
         $statusclass = ['clean' => 'text-bg-success', 'review' => 'text-bg-warning', 'flagged' => 'text-bg-danger'];
@@ -165,14 +186,14 @@ switch ($mode) {
             'detailurl' => (new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $cmid, 'mode' => 'attempt']))
                 ->out(false),
         ]);
-        $heat = heatmap::build((int)$quiz->id);
+        $heat = heatmap::build((int)$quiz->id, $cm);
         echo $OUTPUT->heading(get_string('heatmap', 'quizaccess_shield'), 3, 'mt-4');
         echo $OUTPUT->render_from_template('quizaccess_shield/heatmap', $heat + ['hasslots' => !empty($heat['slots'])]);
         live_console_viewed::fire($context);
         break;
 
     case 'heatmap':
-        $heat = heatmap::build((int)$quiz->id);
+        $heat = heatmap::build((int)$quiz->id, $cm);
         echo $OUTPUT->render_from_template('quizaccess_shield/heatmap', $heat + ['hasslots' => !empty($heat['slots'])]);
         break;
 }

@@ -76,12 +76,12 @@ final class risk_scorer {
      */
     public static function compute(array $events, int $tier = 1): array {
         $events = array_values($events);
-        usort($events, static function($a, $b): int {
+        usort($events, static function ($a, $b): int {
             return [(int)$a->clientms, (int)($a->id ?? 0)] <=> [(int)$b->clientms, (int)($b->id ?? 0)];
         });
 
         $findings = [];
-        $add = static function(string $code, ?int $slot, array $params = []) use (&$findings): void {
+        $add = static function (string $code, ?int $slot, array $params = []) use (&$findings): void {
             if (!isset($findings[$code])) {
                 $findings[$code] = ['count' => 0, 'slots' => [], 'params' => $params];
             }
@@ -103,8 +103,18 @@ final class risk_scorer {
         $maxgap = 0;
         $pastechars = 0;
 
-        $cycle = static function(\stdClass $action, string $kind, int $chars) use (&$copy, &$blur, &$focus,
-                &$consumed, &$findings, $add): void {
+        $cycle = static function (
+            \stdClass $action,
+            string $kind,
+            int $chars
+        ) use (
+            &$copy,
+            &$blur,
+            &$focus,
+            &$consumed,
+            &$findings,
+            $add
+): void {
             $copyev = self::evidence($copy);
             $add('copy_blur_paste_cycle', $copy->slot ? (int)$copy->slot : null, [
                 'slot' => (int)$copy->slot,
@@ -209,8 +219,10 @@ final class risk_scorer {
                     $backspace = (int)($ev['backspace'] ?? 0);
                     $cv = (float)($ev['ikicv'] ?? 1);
                     $sentencepauses = (int)($ev['sentencepauses'] ?? 0);
-                    if ($chars >= self::BURST_MIN_CHARS && $wpm > $wpmthreshold && $backspace < $chars * 0.01
-                            && $cv < 0.35 && $sentencepauses === 0) {
+                    if (
+                        $chars >= self::BURST_MIN_CHARS && $wpm > $wpmthreshold && $backspace < $chars * 0.01
+                            && $cv < 0.35 && $sentencepauses === 0
+                    ) {
                         $add('transcription_typing', $slot, ['wpm' => $wpm, 'chars' => $chars]);
                     }
                     break;
@@ -306,8 +318,14 @@ final class risk_scorer {
      */
     public static function rescore(\stdClass $shieldattempt, int $tier): array {
         global $DB;
-        $events = $DB->get_records('quizaccess_shield_events', ['attemptid' => $shieldattempt->attemptid],
-            'clientms ASC, id ASC', 'id, eventtype, slot, evidence, clientms', 0, config::int('maxevents') + 100);
+        $events = $DB->get_records(
+            'quizaccess_shield_events',
+            ['attemptid' => $shieldattempt->attemptid],
+            'clientms ASC, id ASC',
+            'id, eventtype, slot, evidence, clientms',
+            0,
+            config::int('maxevents') + 100
+        );
         $result = self::compute($events, $tier);
         $now = time();
         $oldstatus = (string)$shieldattempt->status;

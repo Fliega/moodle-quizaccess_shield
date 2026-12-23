@@ -30,11 +30,33 @@
  * @return bool
  */
 function xmldb_quizaccess_shield_upgrade($oldversion) {
+    global $DB;
+
     if ($oldversion < 2026121200) {
         // A site may carry an earlier or unrelated build of this component with another schema.
         // Bring every table in line with install.xml, keeping old data in renamed tables.
         \quizaccess_shield\local\schema_guard::reconcile();
         upgrade_plugin_savepoint(true, 2026121200, 'quizaccess', 'shield');
+    }
+
+    if ($oldversion < 2026122300) {
+        // Hints about a deleted user stayed when the event behind them was deleted.
+        $DB->delete_records_select(
+            'quizaccess_shield_hints',
+            "hintcode = :hintcode AND NOT EXISTS (
+            SELECT 1
+              FROM {quizaccess_shield_events} e
+             WHERE e.attemptid = {quizaccess_shield_hints}.attemptid AND e.eventtype = :eventtype)",
+            ['hintcode' => 'peer_collusion', 'eventtype' => 'peer_collusion']
+        );
+        // Tables kept from an earlier version are deleted when the retention period is over, counted from now.
+        if (
+            !get_config('quizaccess_shield', 'oldtablessince')
+                && \quizaccess_shield\local\schema_guard::has_renamed_tables()
+        ) {
+            set_config('oldtablessince', time(), 'quizaccess_shield');
+        }
+        upgrade_plugin_savepoint(true, 2026122300, 'quizaccess', 'shield');
     }
 
     return true;

@@ -68,7 +68,7 @@ class get_live_hints extends external_api {
         self::validate_context($context);
         require_capability('quizaccess/shield:liveproctor', $context);
         $quiz = $DB->get_record('quiz', ['id' => $cm->instance], 'id', MUST_EXIST);
-        return live_feed::build($quiz, max(0, (int)$params['since']));
+        return live_feed::build($quiz, max(0, (int)$params['since']), $cm);
     }
 
     /**

@@ -64,8 +64,11 @@ final class signature_registry_test extends \advanced_testcase {
      */
     public function test_merge_and_probes(): void {
         $this->resetAfterTest();
-        set_config('signatures', json_encode(['extensions' => [['id' => str_repeat('e', 32), 'probe' => 'a.png']]]),
-            'quizaccess_shield');
+        set_config(
+            'signatures',
+            json_encode(['extensions' => [['id' => str_repeat('e', 32), 'probe' => 'a.png']]]),
+            'quizaccess_shield'
+        );
         set_config('feedsignatures', json_encode(['extensions' => [['id' => str_repeat('f', 32)]],
             'selectors' => ['.x']]), 'quizaccess_shield');
         signature_registry::purge();

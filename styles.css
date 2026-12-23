@@ -5,6 +5,9 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* No theme may show these texts, so the rules win over every other one. */
+/* stylelint-disable declaration-no-important */
+
 /* Honeypot text: rendered (so it is part of copied text) but off-screen and invisible. */
 .qsh-hp {
     position: absolute !important;
@@ -18,6 +21,8 @@
 .qsh-decoy {
     display: none !important;
 }
+
+/* stylelint-enable declaration-no-important */
 
 /* Visual order scrambling: DOM order is shuffled, CSS order restores reading order. */
 .qsh-scrambled {

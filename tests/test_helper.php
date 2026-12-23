@@ -54,6 +54,7 @@ trait test_helper {
         $category = $questiongenerator->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
         $question = $questiongenerator->create_question('truefalse', null, ['category' => $category->id]);
         quiz_add_quiz_question($question->id, $quiz);
+        \mod_quiz\quiz_settings::create($quiz->id)->get_grade_calculator()->recompute_quiz_sumgrades();
         $generator->get_plugin_generator('quizaccess_shield')->enable_for_quiz((int)$quiz->id, $shield);
         $cm = get_coursemodule_from_instance('quiz', $quiz->id);
         return [$course, $quiz, $cm, \context_module::instance($cm->id)];

@@ -46,32 +46,39 @@ final class live_feed {
      *
      * @param \stdClass $quiz quiz record (id)
      * @param int $since only hints changed after this time (0 for all)
+     * @param \stdClass $cm course module of the quiz
      * @return array
      */
-    public static function build(\stdClass $quiz, int $since): array {
+    public static function build(\stdClass $quiz, int $since, \stdClass $cm): array {
         global $DB;
         $now = time();
         $settings = quiz_settings_store::get((int)$quiz->id);
         $tier = $settings ? (int)$settings->tier : 1;
         $gapthreshold = config::int('heartbeatgap');
+        [$groupsql, $groupparams] = group_access::sql($cm, 'sa.userid');
 
         $sql = "SELECT sa.id, sa.attemptid, sa.userid, sa.riskscore, sa.status, sa.lastheartbeat, sa.bypass,
                        sa.timemodified, qa.state, qa.timefinish
                   FROM {quizaccess_shield_attempts} sa
                   JOIN {quiz_attempts} qa ON qa.id = sa.attemptid
-                 WHERE sa.quizid = :quizid AND qa.preview = 0
+                 WHERE sa.quizid = :quizid AND qa.preview = 0 AND $groupsql
                        AND (qa.state = :inprogress OR qa.timefinish > :recent)
               ORDER BY sa.riskscore DESC, sa.id ASC";
         $rows = $DB->get_records_sql($sql, ['quizid' => $quiz->id, 'inprogress' => 'inprogress',
-            'recent' => $now - self::RECENT_FINISHED], 0, self::MAX_ATTEMPTS);
+            'recent' => $now - self::RECENT_FINISHED] + $groupparams, 0, self::MAX_ATTEMPTS);
 
         $attempts = [];
         $hints = [];
         if ($rows) {
             $attemptids = array_map(static fn($r) => (int)$r->attemptid, $rows);
             $userids = array_unique(array_map(static fn($r) => (int)$r->userid, $rows));
-            $users = $DB->get_records_list('user', 'id', $userids, '',
-                'id, ' . implode(', ', \core_user\fields::get_name_fields()));
+            $users = $DB->get_records_list(
+                'user',
+                'id',
+                $userids,
+                '',
+                'id, ' . implode(', ', \core_user\fields::get_name_fields())
+            );
 
             [$insql, $params] = $DB->get_in_or_equal($attemptids, SQL_PARAMS_NAMED);
             $answered = $DB->get_records_sql_menu("SELECT attemptid, COUNT(DISTINCT slot)
@@ -100,10 +107,17 @@ final class live_feed {
             }
 
             $params['since'] = $since;
-            $records = $DB->get_records_select('quizaccess_shield_hints', "attemptid $insql AND timemodified > :since",
-                $params, 'timemodified DESC', '*', 0, self::MAX_HINTS);
+            $records = $DB->get_records_select(
+                'quizaccess_shield_hints',
+                "attemptid $insql AND timemodified > :since",
+                $params,
+                'timemodified DESC',
+                '*',
+                0,
+                self::MAX_HINTS
+            );
             foreach ($records as $record) {
-                $rendered = hint_engine::render($record);
+                $rendered = hint_engine::render($record, $cm);
                 $rendered['attemptid'] = (int)$record->attemptid;
                 $hints[] = $rendered;
             }

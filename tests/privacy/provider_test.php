@@ -98,4 +98,37 @@ final class provider_test extends provider_testcase {
         provider::delete_data_for_all_users_in_context($context);
         $this->assertSame(0, $DB->count_records('quizaccess_shield_attempts'));
     }
+
+    /**
+     * An export does not name the other student of a collusion finding, and deleting that student removes the finding.
+     */
+    public function test_collusion_partner(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz, , $context] = $this->create_shield_quiz();
+        [$alice, $a1] = $this->start_attempt($course, $quiz);
+        $bob = $this->getDataGenerator()->create_user(['firstname' => 'Priya', 'lastname' => 'Nair']);
+        [, $a2] = $this->start_attempt($course, $quiz, $bob);
+        $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$a1->id, (int)$alice->id);
+        \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$a2->id, (int)$bob->id);
+        $this->getDataGenerator()->get_plugin_generator('quizaccess_shield')->create_event(
+            (int)$a1->id,
+            'peer_collusion',
+            ['partnerattemptid' => (int)$a2->id, 'partneruserid' => (int)$bob->id, 'shared' => 4]
+        );
+        \quizaccess_shield\local\risk_scorer::rescore($row, 2);
+        $this->assertGreaterThan(0, (int)$DB->get_field('quizaccess_shield_attempts', 'riskscore', ['id' => $row->id]));
+
+        provider::export_user_data(new approved_contextlist($alice, 'quizaccess_shield', [$context->id]));
+        $data = writer::with_context($context)->get_data([get_string('pluginname', 'quizaccess_shield'),
+            get_string('attempt', 'quizaccess_shield') . ' ' . $a1->id]);
+        $this->assertCount(1, $data->hints);
+        $this->assertStringNotContainsString('Nair', json_encode($data));
+        $this->assertSame(['shared' => 4], $data->events[0]['evidence']);
+
+        provider::delete_data_for_user(new approved_contextlist($bob, 'quizaccess_shield', [$context->id]));
+        $this->assertFalse($DB->record_exists('quizaccess_shield_events', ['attemptid' => $a1->id]));
+        $this->assertFalse($DB->record_exists('quizaccess_shield_hints', ['attemptid' => $a1->id]));
+        $this->assertEquals(0, $DB->get_field('quizaccess_shield_attempts', 'riskscore', ['id' => $row->id]));
+    }
 }

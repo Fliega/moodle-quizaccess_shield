@@ -61,14 +61,25 @@ final class recorder {
         $records = [];
         $snapshots = [];
         $nonce = '';
+        $hbrecords = [];
 
         if ($heartbeat !== null && (int)$settings->tier >= 2) {
-            [$nonce, $hbrecords] = self::heartbeat($row, (string)$heartbeat['nonce'], (string)$heartbeat['signature'],
-                (int)$heartbeat['seq'], $now);
-            $records = array_merge($records, $hbrecords);
+            [$nonce, $hbrecords] = self::heartbeat(
+                $row,
+                (string)$heartbeat['nonce'],
+                (string)$heartbeat['signature'],
+                (int)$heartbeat['seq'],
+                $now
+            );
         }
 
         $room = max(0, config::int('maxevents') - $row->eventcount);
+        foreach ($hbrecords as $record) {
+            // Gaps are always kept. They need a valid heartbeat, so they cannot be used to fill the table.
+            if ($record->eventtype !== 'heartbeat_invalid' || $room > 0) {
+                $records[] = $record;
+            }
+        }
         $snaproom = max(0, config::int('maxsnapshots') - $row->snapshotcount);
         foreach (array_slice($events, 0, self::MAX_BATCH) as $event) {
             $type = (string)($event['type'] ?? '');
@@ -154,7 +165,8 @@ final class recorder {
         global $DB;
         $records = [];
         $valid = $nonce !== '' && hash_equals((string)$row->hbnonce, $nonce);
-        if ($valid && $signature !== '') {
+        // Browsers can sign on every https site. Without https they cannot, and the nonce has to do.
+        if ($valid && ($signature !== '' || is_https())) {
             $expected = hash_hmac('sha256', $row->attemptid . ':' . $nonce . ':' . $seq, (string)$row->hbkey);
             $valid = hash_equals($expected, strtolower($signature));
         }
