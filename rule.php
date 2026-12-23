@@ -275,8 +275,10 @@ class quizaccess_shield extends access_rule_base {
             return;
         }
         $attempt = $DB->get_record('quiz_attempts', ['id' => $attemptid], 'id, quiz, userid, state');
-        if (!$attempt || (int)$attempt->quiz !== (int)$this->quiz->id || (int)$attempt->userid !== (int)$USER->id
-                || $attempt->state !== 'inprogress') {
+        if (
+            !$attempt || (int)$attempt->quiz !== (int)$this->quiz->id || (int)$attempt->userid !== (int)$USER->id
+                || $attempt->state !== 'inprogress'
+        ) {
             return;
         }
         $context = $this->quizobj->get_context();

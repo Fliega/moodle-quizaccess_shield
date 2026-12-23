@@ -20,8 +20,8 @@ Shield never blocks an attempt and never changes a grade. Its hints are evidence
 - **Three modes per quiz**: Silent (telemetry and anti-scraping only), Active proctor (integrity notice, server-chained heartbeat, live console, notifications), High security (adds canvas rendering of question text and strict heartbeat handling).
 - **Extension and automation signals**: page-world `attachShadow` trap with stack inspection, DOM watch for injected solver controls, web-accessible resource probes against an institution-maintained registry, `navigator.webdriver`, and `isTrusted=false` answer clicks.
 - **Behaviour**: copy → leave → paste correlation, pastes that carry the quiz's own watermark back in (prompt echo), large pastes into empty answers, transcription-like typing (speed, corrections, rhythm), answers faster than reading, unusual pointer paths. Keys and answer text are never recorded.
-- **Anti-scraping**: invisible zero-width canary with user and attempt id (CRC-checked), per-attempt look-alike letter pattern, hidden instruction for language models, hidden decoy option, optional source-order scrambling, optional canvas rendering, optional class renaming.
-- **Leak decoder**: paste text found online; Shield names the attempt by its canary or, when a site stripped invisible characters, by the look-alike letter pattern.
+- **Anti-scraping**: invisible zero-width canary with user and attempt id (checksum and signature), per-attempt look-alike letter pattern, hidden instruction for language models, hidden decoy option, optional source-order scrambling, optional canvas rendering, optional class renaming.
+- **Leak decoder**: paste text found online; Shield names the attempt by its canary, says whether the signature of the canary is valid, or, when a site stripped invisible characters, by the look-alike letter pattern.
 - **Live console**: cards per running attempt with filters (flagged, review, clean, unmodified text), search and a question heatmap.
 - **Essay construction replay**: how an essay grew over time, typed versus pasted.
 - **Cohort analysis**: pairs of attempts that share rare wrong answers and finished close together or from the same network.
@@ -130,7 +130,9 @@ The bypass capability is checked without "do anything", so administrators see th
 
 ## Privacy
 
-Shield stores, per quiz attempt: a score and status, heartbeat counts, a random watermark seed, and events with timings and counts (never keystrokes, answer text or pasted text). Essay snapshots hold only the text length. The privacy provider exports and deletes all of it, including references to a deleted user in other students' collusion evidence. A scheduled task deletes data after the retention period (default 180 days).
+Shield stores, per quiz attempt: a score and status, heartbeat counts, a random watermark seed, and events with timings and counts (never keystrokes, answer text or pasted text). Essay snapshots hold only the text length. The privacy provider exports and deletes all of it, including references to a deleted user in other students' collusion evidence. Exports never name the other student of a collusion finding. A scheduled task deletes data after the retention period (default 180 days), including tables an upgrade kept from an earlier build.
+
+In quizzes with separate groups, teachers without *Access all groups* only see and get notifications about students of their own groups.
 
 Many institutions must tell students about this processing in advance. Active proctor and High security modes show an integrity notice before the attempt; for Silent mode, mention Shield in your exam rules.
 

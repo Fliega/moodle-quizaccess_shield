@@ -56,9 +56,15 @@ final class collusion_analyzer {
     public static function analyse(int $quizid): array {
         global $DB;
         $limit = config::int('collusionmaxattempts');
-        $attempts = $DB->get_records_select('quiz_attempts',
+        $attempts = $DB->get_records_select(
+            'quiz_attempts',
             "quiz = :quiz AND state = :state AND preview = 0 AND timefinish > 0",
-            ['quiz' => $quizid, 'state' => 'finished'], 'timefinish DESC', 'id, uniqueid, userid, timefinish', 0, $limit);
+            ['quiz' => $quizid, 'state' => 'finished'],
+            'timefinish DESC',
+            'id, uniqueid, userid, timefinish',
+            0,
+            $limit
+        );
         if (count($attempts) < 2) {
             return ['attempts' => count($attempts), 'pairs' => []];
         }
@@ -72,8 +78,13 @@ final class collusion_analyzer {
         $index = [];
         foreach (array_chunk(array_keys($byusage), 500) as $chunk) {
             [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
-            $rs = $DB->get_recordset_select('question_attempts', "questionusageid $insql", $params, '',
-                'id, questionusageid, slot, responsesummary, rightanswer');
+            $rs = $DB->get_recordset_select(
+                'question_attempts',
+                "questionusageid $insql",
+                $params,
+                '',
+                'id, questionusageid, slot, responsesummary, rightanswer'
+            );
             foreach ($rs as $qa) {
                 $response = trim((string)$qa->responsesummary);
                 if ($response === '' || $response === trim((string)$qa->rightanswer)) {
@@ -139,8 +150,12 @@ final class collusion_analyzer {
     private static function record(int $quizid, \stdClass $attempt, \stdClass $partner, array $pair): void {
         global $DB;
         $row = attempt_manager::ensure($quizid, (int)$attempt->id, (int)$attempt->userid);
-        $existing = $DB->get_records('quizaccess_shield_events',
-            ['attemptid' => $row->attemptid, 'eventtype' => 'peer_collusion'], '', 'id, evidence');
+        $existing = $DB->get_records(
+            'quizaccess_shield_events',
+            ['attemptid' => $row->attemptid, 'eventtype' => 'peer_collusion'],
+            '',
+            'id, evidence'
+        );
         foreach ($existing as $event) {
             $ev = json_decode((string)$event->evidence, true) ?: [];
             if ((int)($ev['partnerattemptid'] ?? 0) === (int)$partner->id) {
@@ -183,8 +198,13 @@ final class collusion_analyzer {
         foreach (array_chunk($attemptids, 500) as $chunk) {
             [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
             $params['eventname'] = '\\mod_quiz\\event\\attempt_submitted';
-            $rs = $DB->get_recordset_select('logstore_standard_log', "eventname = :eventname AND objectid $insql",
-                $params, '', 'id, objectid, ip');
+            $rs = $DB->get_recordset_select(
+                'logstore_standard_log',
+                "eventname = :eventname AND objectid $insql",
+                $params,
+                '',
+                'id, objectid, ip'
+            );
             foreach ($rs as $log) {
                 $ips[(int)$log->objectid] = (string)$log->ip;
             }

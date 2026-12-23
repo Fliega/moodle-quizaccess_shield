@@ -44,8 +44,11 @@ class backup_quizaccess_shield_subplugin extends backup_mod_quiz_access_subplugi
     protected function define_quiz_subplugin_structure() {
         $subplugin = $this->get_subplugin_element();
         $wrapper = new backup_nested_element($this->get_recommended_name());
-        $settings = new backup_nested_element('quizaccess_shield_settings', null,
-            ['enabled', 'tier', 'honeypot', 'decoy', 'scramble', 'canvas']);
+        $settings = new backup_nested_element(
+            'quizaccess_shield_settings',
+            null,
+            ['enabled', 'tier', 'honeypot', 'decoy', 'scramble', 'canvas']
+        );
         $subplugin->add_child($wrapper);
         $wrapper->add_child($settings);
         $settings->set_source_table('quizaccess_shield_settings', ['quizid' => backup::VAR_ACTIVITYID]);
@@ -64,12 +67,21 @@ class backup_quizaccess_shield_subplugin extends backup_mod_quiz_access_subplugi
             'userid', 'riskscore', 'status', 'heartbeatcount', 'heartbeatgaps', 'lastheartbeat', 'canaryseed', 'bypass',
             'eventcount', 'snapshotcount', 'timecreated', 'timemodified',
         ]);
-        $event = new backup_nested_element('quizaccess_shield_event', ['id'],
-            ['eventtype', 'qtype', 'slot', 'weight', 'evidence', 'clientms', 'timecreated']);
-        $hint = new backup_nested_element('quizaccess_shield_hint', ['id'],
-            ['hintcode', 'severity', 'params', 'slots', 'weight', 'timecreated', 'timemodified']);
-        $snapshot = new backup_nested_element('quizaccess_shield_snapshot', ['id'],
-            ['slot', 'charcount', 'deltatype', 'wpmestimate', 'clientms', 'timecreated']);
+        $event = new backup_nested_element(
+            'quizaccess_shield_event',
+            ['id'],
+            ['eventtype', 'qtype', 'slot', 'weight', 'evidence', 'clientms', 'timecreated']
+        );
+        $hint = new backup_nested_element(
+            'quizaccess_shield_hint',
+            ['id'],
+            ['hintcode', 'severity', 'params', 'slots', 'weight', 'timecreated', 'timemodified']
+        );
+        $snapshot = new backup_nested_element(
+            'quizaccess_shield_snapshot',
+            ['id'],
+            ['slot', 'charcount', 'deltatype', 'wpmestimate', 'clientms', 'timecreated']
+        );
 
         $subplugin->add_child($wrapper);
         $wrapper->add_child($attempt);

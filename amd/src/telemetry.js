@@ -43,7 +43,7 @@ const state = {
 };
 
 /**
- * core/ajax returns jQuery promises without finally(); wrap once.
+ * The module core/ajax returns jQuery promises without finally(); wrap once.
  *
  * @param {string} methodname
  * @param {Object} args

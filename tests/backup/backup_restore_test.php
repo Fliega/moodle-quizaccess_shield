@@ -50,21 +50,37 @@ final class backup_restore_test extends \advanced_testcase {
      *
      * @param \stdClass $course
      * @param bool $users
+     * @param callable|null $between runs after the backup and before the restore
      * @return int new course id
      */
-    private function duplicate(\stdClass $course, bool $users): int {
+    private function duplicate(\stdClass $course, bool $users, ?callable $between = null): int {
         global $CFG, $USER;
-        $bc = new \backup_controller(\backup::TYPE_1COURSE, $course->id, \backup::FORMAT_MOODLE, \backup::INTERACTIVE_NO,
-            \backup::MODE_GENERAL, $USER->id);
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id
+        );
         $bc->get_plan()->get_setting('users')->set_value($users);
         $bc->execute_plan();
         $file = $bc->get_results()['backup_destination'];
         $folder = 'shieldtest' . ($users ? 'users' : 'nousers');
         $file->extract_to_pathname(get_file_packer('application/vnd.moodle.backup'), $CFG->dataroot . '/temp/backup/' . $folder);
         $bc->destroy();
+        if ($between) {
+            $between();
+        }
         $newid = \restore_dbops::create_new_course($course->fullname, $course->shortname . '_' . $folder, $course->category);
-        $rc = new \restore_controller($folder, $newid, \backup::INTERACTIVE_NO, \backup::MODE_GENERAL, $USER->id,
-            \backup::TARGET_NEW_COURSE);
+        $rc = new \restore_controller(
+            $folder,
+            $newid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_NEW_COURSE
+        );
         $rc->get_plan()->get_setting('users')->set_value($users);
         $this->assertTrue($rc->execute_precheck());
         $rc->execute_plan();
@@ -105,5 +121,48 @@ final class backup_restore_test extends \advanced_testcase {
         $quiz3 = $DB->get_record('quiz', ['course' => $nousers], '*', MUST_EXIST);
         $this->assertTrue($DB->record_exists('quizaccess_shield_settings', ['quizid' => $quiz3->id]));
         $this->assertFalse($DB->record_exists('quizaccess_shield_attempts', ['quizid' => $quiz3->id]));
+    }
+
+    /**
+     * A collusion finding names the restored partner, or nobody when the partner is not part of the backup.
+     */
+    public function test_restore_collusion_partner(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 2]);
+        [$alice, $a1] = $this->start_attempt($course, $quiz);
+        [$bob, $a2] = $this->start_attempt($course, $quiz);
+        $outsider = $this->getDataGenerator()->create_user();
+        $generator = $this->getDataGenerator()->get_plugin_generator('quizaccess_shield');
+        $pairs = [[$alice, $a1, $bob->id, $a2->id], [$bob, $a2, $outsider->id, $a2->id + 1000]];
+        foreach ($pairs as [$user, $attempt, $partnerid, $partnerattemptid]) {
+            $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$attempt->id, (int)$user->id);
+            $generator->create_event(
+                (int)$attempt->id,
+                'peer_collusion',
+                ['partnerattemptid' => (int)$partnerattemptid, 'partneruserid' => (int)$partnerid, 'shared' => 4]
+            );
+            \quizaccess_shield\local\risk_scorer::rescore($row, 2);
+        }
+
+        // The account of the partner is another one by now, so the restore creates a new user.
+        $newcourse = $this->duplicate($course, true, static function () use ($DB, $bob): void {
+            $DB->update_record('user', (object)['id' => $bob->id, 'username' => 'renamed', 'email' => 'renamed@example.com']);
+        });
+        $newquiz = $DB->get_record('quiz', ['course' => $newcourse], '*', MUST_EXIST);
+        $newalice = $DB->get_record('quiz_attempts', ['quiz' => $newquiz->id, 'userid' => $alice->id], '*', MUST_EXIST);
+        $newbob = $DB->get_record_select('quiz_attempts', 'quiz = ? AND userid <> ?', [$newquiz->id, $alice->id], '*', MUST_EXIST);
+        $this->assertNotEquals($bob->id, $newbob->userid);
+
+        $partners = [[$newalice->id, (int)$newbob->userid, (int)$newbob->id], [$newbob->id, 0, 0]];
+        foreach ($partners as [$attemptid, $partnerid, $partnerattemptid]) {
+            $where = ['attemptid' => $attemptid];
+            $evidence = json_decode($DB->get_field('quizaccess_shield_events', 'evidence', $where, MUST_EXIST), true);
+            $this->assertSame($partnerid, $evidence['partneruserid']);
+            $this->assertSame($partnerattemptid, $evidence['partnerattemptid']);
+            $params = json_decode($DB->get_field('quizaccess_shield_hints', 'params', $where, MUST_EXIST), true);
+            $this->assertSame($partnerid, $params['partner']);
+        }
     }
 }

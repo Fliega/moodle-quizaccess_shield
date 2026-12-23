@@ -68,4 +68,22 @@ final class schema_test extends \advanced_testcase {
         schema_guard::drop_renamed_tables();
         $this->assertFalse($dbman->table_exists(schema_guard::renamed_name('quizaccess_shield_hints')));
     }
+
+    /**
+     * Renamed tables may hold personal data, so they are dropped when the retention period is over.
+     */
+    public function test_renamed_tables_expire(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $dbman = $DB->get_manager();
+        $field = new \xmldb_field('legacyfield', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+        $dbman->add_field(new \xmldb_table('quizaccess_shield_hints'), $field);
+        $this->assertFalse(schema_guard::has_renamed_tables());
+        schema_guard::reconcile();
+        $this->assertTrue(schema_guard::has_renamed_tables());
+        $this->assertFalse(schema_guard::drop_expired_tables(time() - DAYSECS));
+        $this->assertTrue(schema_guard::has_renamed_tables());
+        $this->assertTrue(schema_guard::drop_expired_tables(time() + DAYSECS));
+        $this->assertFalse(schema_guard::has_renamed_tables());
+    }
 }

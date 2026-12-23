@@ -77,13 +77,17 @@ final class notifier {
         }
         $context = \context_module::instance($cm->id);
         $student = \core_user::get_user($row->userid);
-        $recipients = get_users_by_capability($context, 'quizaccess/shield:liveproctor', 'u.*', 'u.id ASC', 0,
-            self::MAX_RECIPIENTS);
-        $url = new \moodle_url('/mod/quiz/accessrule/shield/report.php',
-            ['id' => $cm->id, 'mode' => 'attempt', 'attempt' => $attemptid]);
+        $recipients = get_users_by_capability($context, 'quizaccess/shield:liveproctor', 'u.*', 'u.id ASC');
+        $url = new \moodle_url(
+            '/mod/quiz/accessrule/shield/report.php',
+            ['id' => $cm->id, 'mode' => 'attempt', 'attempt' => $attemptid]
+        );
         $sent = 0;
         foreach ($recipients as $recipient) {
-            if ((int)$recipient->id === $row->userid) {
+            if ($sent >= self::MAX_RECIPIENTS) {
+                break;
+            }
+            if ((int)$recipient->id === $row->userid || !group_access::can_see($cm, $row->userid, (int)$recipient->id)) {
                 continue;
             }
             $a = (object)[

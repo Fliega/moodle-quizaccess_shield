@@ -110,7 +110,7 @@ class shield_attempt extends base {
             ->set_type(column::TYPE_TEXT)
             ->add_field("{$alias}.status")
             ->set_is_sortable(true)
-            ->add_callback(static function($value): string {
+            ->add_callback(static function ($value): string {
                 $options = self::status_options();
                 $class = ['clean' => 'text-bg-success', 'review' => 'text-bg-warning', 'flagged' => 'text-bg-danger'];
                 $label = $options[$value] ?? s((string)$value);
@@ -134,8 +134,10 @@ class shield_attempt extends base {
             ->add_joins($this->get_joins())
             ->set_type(column::TYPE_INTEGER)
             // Report builder requires an alias for any field that is not a plain column.
-            ->add_field("(SELECT COUNT(1) FROM {quizaccess_shield_hints} qshh WHERE qshh.attemptid = {$alias}.attemptid)",
-                'hintcount')
+            ->add_field(
+                "(SELECT COUNT(1) FROM {quizaccess_shield_hints} qshh WHERE qshh.attemptid = {$alias}.attemptid)",
+                'hintcount'
+            )
             ->set_is_sortable(true);
 
         $columns[] = (new column('state', new lang_string('attemptstate', 'quizaccess_shield'), $name))
@@ -168,8 +170,13 @@ class shield_attempt extends base {
             (new filter(select::class, 'status', new lang_string('status', 'quizaccess_shield'), $name, "{$alias}.status"))
                 ->add_joins($this->get_joins())
                 ->set_options(self::status_options()),
-            (new filter(number::class, 'riskscore', new lang_string('riskscore', 'quizaccess_shield'), $name,
-                "{$alias}.riskscore"))
+            (new filter(
+                number::class,
+                'riskscore',
+                new lang_string('riskscore', 'quizaccess_shield'),
+                $name,
+                "{$alias}.riskscore"
+            ))
                 ->add_joins($this->get_joins()),
         ];
     }

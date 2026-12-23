@@ -129,8 +129,10 @@ final class risk_scorer_test extends \advanced_testcase {
                 'sentencepauses' => 0]),
             $this->e('paste', 5, 7, ['chars' => 300, 'typed' => 40, 'zw' => true]),
         ], 1);
-        $this->assertSame(['count' => 3, 'words' => 62, 'dwell' => 0.9, 'zeropointer' => 2],
-            $result['findings']['superhuman_speed']['params']);
+        $this->assertSame(
+            ['count' => 3, 'words' => 62, 'dwell' => 0.9, 'zeropointer' => 2],
+            $result['findings']['superhuman_speed']['params']
+        );
         $this->assertArrayHasKey('transcription_typing', $result['findings']);
         $this->assertArrayHasKey('prompt_echo_paste', $result['findings']);
         $this->assertSame(135, $result['score']);

@@ -30,6 +30,7 @@ use core_external\external_api;
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
+require_once($CFG->dirroot . '/webservice/tests/helpers.php');
 require_once(__DIR__ . '/../test_helper.php');
 
 /**
@@ -60,6 +61,7 @@ final class live_and_replay_test extends \externallib_advanced_testcase {
 
         $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
         $this->setUser($teacher);
+        $_POST['sesskey'] = sesskey();
         $response = external_api::call_external_function('quizaccess_shield_get_live_hints', ['cmid' => $cm->id]);
         $this->assertFalse($response['error'], json_encode($response));
         $this->assertCount(1, $response['data']['attempts']);
@@ -68,11 +70,14 @@ final class live_and_replay_test extends \externallib_advanced_testcase {
         $this->assertNotEmpty($response['data']['hints'][0]['summary']);
 
         $since = $response['data']['servertime'] + 10;
-        $response = external_api::call_external_function('quizaccess_shield_get_live_hints',
-            ['cmid' => $cm->id, 'since' => $since]);
+        $response = external_api::call_external_function(
+            'quizaccess_shield_get_live_hints',
+            ['cmid' => $cm->id, 'since' => $since]
+        );
         $this->assertCount(0, $response['data']['hints']);
 
         $this->setUser($student);
+        $_POST['sesskey'] = sesskey();
         $response = external_api::call_external_function('quizaccess_shield_get_live_hints', ['cmid' => $cm->id]);
         $this->assertTrue($response['error']);
     }
@@ -89,9 +94,12 @@ final class live_and_replay_test extends \externallib_advanced_testcase {
         $generator->create_snapshot((int)$attempt->id, 1, 600, 'pasted', 11000);
         $generator->create_snapshot((int)$attempt->id, 1, 580, 'deleted', 21000);
         $this->setAdminUser();
+        $_POST['sesskey'] = sesskey();
         $sink = $this->redirectEvents();
-        $response = external_api::call_external_function('quizaccess_shield_get_essay_replay',
-            ['attemptid' => $attempt->id, 'slot' => 1]);
+        $response = external_api::call_external_function(
+            'quizaccess_shield_get_essay_replay',
+            ['attemptid' => $attempt->id, 'slot' => 1]
+        );
         $this->assertFalse($response['error'], json_encode($response));
         $this->assertSame(100, $response['data']['typed']);
         $this->assertSame(500, $response['data']['pasted']);

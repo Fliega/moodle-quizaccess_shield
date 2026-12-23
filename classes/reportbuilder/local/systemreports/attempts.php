@@ -26,11 +26,13 @@
 namespace quizaccess_shield\reportbuilder\local\systemreports;
 
 use core_reportbuilder\local\entities\user;
+use core_reportbuilder\local\helpers\database;
 use core_reportbuilder\local\report\action;
 use core_reportbuilder\system_report;
 use lang_string;
 use moodle_url;
 use pix_icon;
+use quizaccess_shield\local\group_access;
 use quizaccess_shield\reportbuilder\local\entities\shield_attempt;
 
 /**
@@ -54,8 +56,11 @@ class attempts extends system_report {
         $this->add_entity($entity);
         $this->add_base_fields("{$alias}.id, {$alias}.attemptid");
 
-        $quizid = $this->get_parameter('quizid', 0, PARAM_INT);
-        $this->add_base_condition_simple("{$alias}.quizid", $quizid);
+        // The browser sends the report parameters, so the quiz comes from the context that can_view() checks.
+        $cm = get_coursemodule_from_id('quiz', $this->get_context()->instanceid, 0, false, MUST_EXIST);
+        $this->add_base_condition_simple("{$alias}.quizid", (int)$cm->instance);
+        [$groupsql, $groupparams] = group_access::sql($cm, "{$alias}.userid", database::generate_param_name('_'));
+        $this->add_base_condition_sql($groupsql, $groupparams);
         // Teacher previews are not student evidence.
         $this->add_base_condition_sql("NOT EXISTS (SELECT 1 FROM {quiz_attempts} pqa
                                                     WHERE pqa.id = {$alias}.attemptid AND pqa.preview = 1)");
@@ -77,10 +82,11 @@ class attempts extends system_report {
         $this->set_initial_sort_column('shield_attempt:riskscore', SORT_DESC);
         $this->add_filters_from_entities(['user:fullname', 'shield_attempt:status', 'shield_attempt:riskscore']);
 
-        $cmid = $this->get_parameter('cmid', 0, PARAM_INT);
         $this->add_action(new action(
-            new moodle_url('/mod/quiz/accessrule/shield/report.php',
-                ['id' => $cmid, 'mode' => 'attempt', 'attempt' => ':attemptid']),
+            new moodle_url(
+                '/mod/quiz/accessrule/shield/report.php',
+                ['id' => $cm->id, 'mode' => 'attempt', 'attempt' => ':attemptid']
+            ),
             new pix_icon('i/search', ''),
             [],
             false,
@@ -95,6 +101,7 @@ class attempts extends system_report {
      * @return bool
      */
     protected function can_view(): bool {
-        return has_capability('quizaccess/shield:viewreports', $this->get_context());
+        return $this->get_context() instanceof \context_module
+            && has_capability('quizaccess/shield:viewreports', $this->get_context());
     }
 }

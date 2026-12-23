@@ -74,15 +74,6 @@ class live_console_viewed extends base {
     }
 
     /**
-     * Validate data.
-     *
-     * @return void
-     */
-    protected function validate_data() {
-        parent::validate_data();
-    }
-
-    /**
      * Other mapping for restore.
      *
      * @return array|false

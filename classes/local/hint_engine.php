@@ -65,8 +65,10 @@ final class hint_engine {
             if (isset($existing[$code])) {
                 $old = $existing[$code];
                 unset($existing[$code]);
-                if ($old->params === $record->params && (string)$old->slots === $record->slots
-                        && (int)$old->weight === $record->weight && $old->severity === $record->severity) {
+                if (
+                    $old->params === $record->params && (string)$old->slots === $record->slots
+                        && (int)$old->weight === $record->weight && $old->severity === $record->severity
+                ) {
                     continue;
                 }
                 $record->id = $old->id;
@@ -88,9 +90,10 @@ final class hint_engine {
      * Render a stored hint.
      *
      * @param \stdClass $hint record of quizaccess_shield_hints
+     * @param \stdClass|null $cm course module of the quiz, to leave out the name of a student the current user may not see
      * @return array ['code', 'severity', 'title', 'summary', 'slots', 'weight', 'timemodified']
      */
-    public static function render(\stdClass $hint): array {
+    public static function render(\stdClass $hint, ?\stdClass $cm = null): array {
         $params = json_decode((string)$hint->params, true) ?: [];
         $a = (object)[
             'count' => (int)($params['count'] ?? 1),
@@ -118,7 +121,10 @@ final class hint_engine {
                 : get_string('cycleaction_answer', 'quizaccess_shield');
         }
         if ($hint->hintcode === 'peer_collusion' && !empty($params['partner'])) {
-            $a->partner = self::partner_name((int)$params['partner']);
+            $partnerid = (int)$params['partner'];
+            if (!$cm || group_access::can_see($cm, $partnerid)) {
+                $a->partner = self::partner_name($partnerid);
+            }
         }
         $code = $hint->hintcode;
         $sm = get_string_manager();

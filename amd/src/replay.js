@@ -74,7 +74,7 @@ const draw = (body, data, labels) => {
     const x = (offset) => pad + (offset / maxx) * (width - 2 * pad);
     const y = (chars) => height - pad - (chars / maxy) * (height - 2 * pad);
 
-    const chart = svg('svg', {viewBox: `0 0 ${width} ${height}`, class: 'qsh-replay-chart', role: 'img',
+    const chart = svg('svg', {viewBox: `0 0 ${width} ${height}`, "class": 'qsh-replay-chart', role: 'img',
         'aria-label': labels.summary});
     chart.appendChild(svg('line', {x1: pad, y1: height - pad, x2: width - pad, y2: height - pad,
         stroke: 'var(--bs-border-color)'}));

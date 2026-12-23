@@ -149,7 +149,7 @@ final class attempt_manager {
             $config['s'] = $row->canaryseed;
             $config['m'] = watermark::marker($row->canaryseed);
             if (config::bool('canary')) {
-                $config['b'] = watermark::encode_bits((int)$row->userid, (int)$row->attemptid);
+                $config['b'] = watermark::signed_bits((int)$row->userid, (int)$row->attemptid, $row->canaryseed);
             }
             $config['f'] = [
                 'hg' => config::bool('homoglyphs') ? 1 : 0,
@@ -167,6 +167,27 @@ final class attempt_manager {
             unset($config['x']);
         }
         return $config;
+    }
+
+    /**
+     * Number of attempts of a quiz the current user may see, by status. Teacher previews do not count.
+     *
+     * @param \stdClass|\cm_info $cm course module of the quiz
+     * @return int[] ['attempts' => int, 'review' => int, 'flagged' => int]
+     */
+    public static function counts(\stdClass|\cm_info $cm): array {
+        global $DB;
+        [$groupsql, $params] = group_access::sql($cm, 'sa.userid');
+        $menu = $DB->get_records_sql_menu("SELECT sa.status, COUNT(1)
+                                             FROM {quizaccess_shield_attempts} sa
+                                             JOIN {quiz_attempts} qa ON qa.id = sa.attemptid AND qa.preview = 0
+                                            WHERE sa.quizid = :quizid AND $groupsql
+                                         GROUP BY sa.status", $params + ['quizid' => $cm->instance]);
+        return [
+            'attempts' => (int)array_sum($menu),
+            'review' => (int)($menu[risk_scorer::STATUS_REVIEW] ?? 0),
+            'flagged' => (int)($menu[risk_scorer::STATUS_FLAGGED] ?? 0),
+        ];
     }
 
     /**

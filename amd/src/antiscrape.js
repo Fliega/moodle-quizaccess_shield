@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/* eslint-disable no-bitwise */
+
 import {getString} from 'core/str';
 import * as Scope from 'quizaccess_shield/scope';
 

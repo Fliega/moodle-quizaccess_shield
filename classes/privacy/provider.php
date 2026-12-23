@@ -34,6 +34,8 @@ use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use quizaccess_shield\local\attempt_manager;
 use quizaccess_shield\local\hint_engine;
+use quizaccess_shield\local\quiz_settings_store;
+use quizaccess_shield\local\risk_scorer;
 
 /**
  * Privacy provider: telemetry, hints and essay snapshots per quiz attempt.
@@ -44,10 +46,9 @@ use quizaccess_shield\local\hint_engine;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements
-        \core_privacy\local\metadata\provider,
-        \core_privacy\local\request\plugin\provider,
-        \core_privacy\local\request\core_userlist_provider {
-
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
     /**
      * Describe stored data.
      *
@@ -114,8 +115,11 @@ class provider implements
     public static function get_users_in_context(userlist $userlist): void {
         $quizid = self::quizid($userlist->get_context());
         if ($quizid) {
-            $userlist->add_from_sql('userid', 'SELECT userid FROM {quizaccess_shield_attempts} WHERE quizid = :quizid',
-                ['quizid' => $quizid]);
+            $userlist->add_from_sql(
+                'userid',
+                'SELECT userid FROM {quizaccess_shield_attempts} WHERE quizid = :quizid',
+                ['quizid' => $quizid]
+            );
         }
     }
 
@@ -139,15 +143,21 @@ class provider implements
                     ' ' . $row->attemptid];
                 $events = [];
                 foreach ($DB->get_records('quizaccess_shield_events', ['attemptid' => $row->attemptid], 'id') as $event) {
+                    $evidence = json_decode((string)$event->evidence, true);
+                    // Who the other student is belongs to the data of that student.
+                    unset($evidence['partneruserid'], $evidence['partnerattemptid']);
                     $events[] = [
                         'type' => $event->eventtype,
                         'slot' => $event->slot,
-                        'evidence' => json_decode((string)$event->evidence, true),
+                        'evidence' => $evidence,
                         'time' => transform::datetime($event->timecreated),
                     ];
                 }
                 $hints = [];
                 foreach ($DB->get_records('quizaccess_shield_hints', ['attemptid' => $row->attemptid], 'id') as $hint) {
+                    $params = json_decode((string)$hint->params, true) ?: [];
+                    unset($params['partner']);
+                    $hint->params = json_encode($params);
                     $rendered = hint_engine::render($hint);
                     $hints[] = ['title' => $rendered['title'], 'summary' => $rendered['summary'],
                         'time' => transform::datetime($hint->timemodified)];
@@ -182,8 +192,12 @@ class provider implements
         global $DB;
         $quizid = self::quizid($context);
         if ($quizid) {
-            attempt_manager::delete_attempts($DB->get_fieldset_select('quizaccess_shield_attempts', 'attemptid',
-                'quizid = ?', [$quizid]));
+            attempt_manager::delete_attempts($DB->get_fieldset_select(
+                'quizaccess_shield_attempts',
+                'attemptid',
+                'quizid = ?',
+                [$quizid]
+            ));
         }
     }
 
@@ -225,17 +239,32 @@ class provider implements
         }
         [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
         $params['quizid'] = $quizid;
-        attempt_manager::delete_attempts($DB->get_fieldset_select('quizaccess_shield_attempts', 'attemptid',
-            "quizid = :quizid AND userid $insql", $params));
+        attempt_manager::delete_attempts($DB->get_fieldset_select(
+            'quizaccess_shield_attempts',
+            'attemptid',
+            "quizid = :quizid AND userid $insql",
+            $params
+        ));
         foreach ($userids as $userid) {
             $like = $DB->sql_like('e.evidence', ':pattern');
-            $ids = $DB->get_fieldset_sql("SELECT e.id
+            $affected = $DB->get_records_sql_menu(
+                "SELECT e.id, e.attemptid
                                             FROM {quizaccess_shield_events} e
                                             JOIN {quizaccess_shield_attempts} sa ON sa.attemptid = e.attemptid
                                            WHERE sa.quizid = :quizid AND e.eventtype = :type AND $like",
-                ['quizid' => $quizid, 'type' => 'peer_collusion', 'pattern' => '%"partneruserid":' . (int)$userid . ',%']);
-            if ($ids) {
-                $DB->delete_records_list('quizaccess_shield_events', 'id', $ids);
+                ['quizid' => $quizid, 'type' => 'peer_collusion', 'pattern' => '%"partneruserid":' . (int)$userid . ',%']
+            );
+            if (!$affected) {
+                continue;
+            }
+            $DB->delete_records_list('quizaccess_shield_events', 'id', array_keys($affected));
+            // The hint and the score of the other student came from the deleted event.
+            $settings = quiz_settings_store::get($quizid);
+            foreach (array_unique($affected) as $attemptid) {
+                $row = attempt_manager::get((int)$attemptid);
+                if ($row) {
+                    risk_scorer::rescore($row, $settings ? $settings->tier : 1);
+                }
             }
         }
     }

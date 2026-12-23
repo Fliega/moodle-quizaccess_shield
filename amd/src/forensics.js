@@ -36,7 +36,7 @@ const SNAPSHOT_STEP = 10000;
 /** Max pointer anomaly reports per page. */
 const MAX_POINTER = 30;
 /** Pasted text containing these came from the question itself (canary or look-alike letters). */
-const ZERO_WIDTH = /[​‌⁣]/;
+const ZERO_WIDTH = /[\u200b\u200c\u2063]/;
 const NON_LATIN_LOOKALIKE = /[Ѐ-ӿͰ-Ͽ]/;
 
 const fields = new WeakMap();

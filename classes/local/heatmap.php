@@ -45,23 +45,28 @@ final class heatmap {
      * Build heatmap rows.
      *
      * @param int $quizid
+     * @param \stdClass $cm course module of the quiz
      * @return array ['total' => int, 'slots' => array[]]
      */
-    public static function build(int $quizid): array {
+    public static function build(int $quizid, \stdClass $cm): array {
         global $DB;
+        [$groupsql, $groupparams] = group_access::sql($cm, 'sa.userid');
         $base = "FROM {quizaccess_shield_events} e
                  JOIN {quizaccess_shield_attempts} sa ON sa.attemptid = e.attemptid
                  JOIN {quiz_attempts} qa ON qa.id = sa.attemptid AND qa.preview = 0
-                WHERE sa.quizid = :quizid AND e.slot IS NOT NULL";
-        $total = $DB->count_records_sql("SELECT COUNT(1)
+                WHERE sa.quizid = :quizid AND e.slot IS NOT NULL AND $groupsql";
+        $total = $DB->count_records_sql(
+            "SELECT COUNT(1)
                                            FROM {quizaccess_shield_attempts} sa
                                            JOIN {quiz_attempts} qa ON qa.id = sa.attemptid AND qa.preview = 0
-                                          WHERE sa.quizid = :quizid", ['quizid' => $quizid]);
+                                          WHERE sa.quizid = :quizid AND $groupsql",
+            ['quizid' => $quizid] + $groupparams
+        );
         $slots = [];
         $columns = ['copy' => 'copies', 'paste' => 'pastes', 'untrusted_input' => 'synthetic',
             'decoy_option_selected' => 'decoys'];
         [$insql, $params] = $DB->get_in_or_equal(array_keys($columns), SQL_PARAMS_NAMED);
-        $params['quizid'] = $quizid;
+        $params += ['quizid' => $quizid] + $groupparams;
         $rs = $DB->get_recordset_sql("SELECT e.slot, e.eventtype, COUNT(DISTINCT e.attemptid) AS attempts
                                       $base AND e.eventtype $insql
                                    GROUP BY e.slot, e.eventtype", $params);
@@ -81,12 +86,18 @@ final class heatmap {
         }
         $rs->close();
 
-        $rs = $DB->get_recordset_sql("SELECT e.id, e.slot, e.attemptid, e.evidence $base AND e.eventtype = :timing",
-            ['quizid' => $quizid, 'timing' => 'answer_timing'], 0, self::MAX_TIMING_ROWS);
+        $rs = $DB->get_recordset_sql(
+            "SELECT e.id, e.slot, e.attemptid, e.evidence $base AND e.eventtype = :timing",
+            ['quizid' => $quizid, 'timing' => 'answer_timing'] + $groupparams,
+            0,
+            self::MAX_TIMING_ROWS
+        );
         foreach ($rs as $row) {
             $ev = json_decode((string)$row->evidence, true) ?: [];
-            if ((int)($ev['words'] ?? 0) >= risk_scorer::FAST_MIN_WORDS && (int)($ev['dwell'] ?? PHP_INT_MAX)
-                    < risk_scorer::FAST_MAX_DWELL) {
+            if (
+                (int)($ev['words'] ?? 0) >= risk_scorer::FAST_MIN_WORDS && (int)($ev['dwell'] ?? PHP_INT_MAX)
+                    < risk_scorer::FAST_MAX_DWELL
+            ) {
                 $slot = (int)$row->slot;
                 $slots[$slot] = $slots[$slot] ?? self::empty_row($slot);
                 $slots[$slot]['fast']++;
