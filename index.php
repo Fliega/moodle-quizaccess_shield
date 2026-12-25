@@ -63,7 +63,7 @@ if ($cms) {
         }
         $count = attempt_manager::counts($cm);
         $quizzes[] = [
-            'name' => $cm->get_formatted_name(),
+            'name' => $cm->get_formatted_name(['escape' => false]),
             'tierlabel' => get_string('tier' . (int)$settings[$cm->instance]->tier, 'quizaccess_shield'),
             'attempts' => $count['attempts'],
             'review' => $count['review'],

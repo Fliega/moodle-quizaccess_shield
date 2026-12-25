@@ -2,6 +2,13 @@
 
 Copyright 2026 Fliega (https://github.com/Fliega), GPL v3 or later.
 
+## 3.0.3-beta (2026-12-25)
+
+- Protected question text is visible in languages that are written from right to left. It was drawn outside of its box before.
+- Hints about two attempts that ended at the same time say "0 secs apart" instead of "now apart".
+- Names of quizzes with characters such as `&` are shown correctly.
+- Layout: long names and long ids are wrapped instead of being cut off or widening the page.
+
 ## 3.0.2-beta (2026-12-23)
 
 Security and privacy fixes. Updating is recommended for all sites.

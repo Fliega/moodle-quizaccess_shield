@@ -27,7 +27,7 @@
     <div class="card-body">
         <div class="d-flex align-items-center gap-2 mb-2">
             <span class="qsh-avatar" aria-hidden="true">{{initials}}</span>
-            <h3 class="h6 mb-0 flex-fill text-truncate">{{fullname}}</h3>
+            <h3 class="h6 mb-0 flex-fill text-break">{{fullname}}</h3>
             <span class="badge {{statusclass}}">{{score}} · {{statuslabel}}</span>
         </div>
         <div class="d-flex justify-content-between small text-body-secondary">
@@ -40,7 +40,7 @@
         {{#bypass}}<p class="small mb-2 text-info-emphasis">{{#str}} bypassactive, quizaccess_shield {{/str}}</p>{{/bypass}}
         <ul class="list-unstyled mb-2 small">
             {{#hints}}
-            <li class="qsh-card-hint qsh-hint-{{severity}}"><strong>{{title}}</strong><br>{{summary}}</li>
+            <li class="qsh-card-hint qsh-hint-{{severity}} text-break"><strong>{{title}}</strong><br>{{summary}}</li>
             {{/hints}}
             {{^hints}}<li class="text-body-secondary">{{#str}} nohintsyet, quizaccess_shield {{/str}}</li>{{/hints}}
         </ul>

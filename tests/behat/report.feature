@@ -71,3 +71,15 @@ Feature: Shield reports for teachers
     Given I am on the "Advanced Networking" "Course" page logged in as "teacher1"
     When I navigate to "Quiz integrity (Shield)" in current page administration
     Then I should see "Final exam"
+
+  Scenario: Course overview shows special characters of a quiz name once
+    Given the following "activities" exist:
+      | activity | name           | course |
+      | quiz     | Risk & control | NET2   |
+    And the following "quizaccess_shield > settings" exist:
+      | quiz           | tier |
+      | Risk & control | 1    |
+    And I am on the "Advanced Networking" "Course" page logged in as "teacher1"
+    When I navigate to "Quiz integrity (Shield)" in current page administration
+    Then I should see "Risk & control"
+    And I should not see "&amp;"
