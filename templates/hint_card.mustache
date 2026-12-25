@@ -20,7 +20,7 @@
             <span class="badge {{#iscritical}}text-bg-danger{{/iscritical}}{{#iswarning}}text-bg-warning{{/iswarning}}{{#isinfo}}text-bg-secondary{{/isinfo}} mt-1">{{severitylabel}}</span>
             <div class="flex-fill">
                 <h4 class="h6 mb-1">{{title}}</h4>
-                <p class="mb-1 small">{{summary}}</p>
+                <p class="mb-1 small text-break">{{summary}}</p>
                 <p class="mb-0 small text-body-secondary">
                     {{#slots}}{{#str}} slotslabel, quizaccess_shield, {{slots}} {{/str}} · {{/slots}}{{#str}} weightlabel, quizaccess_shield, {{weight}} {{/str}}
                 </p>

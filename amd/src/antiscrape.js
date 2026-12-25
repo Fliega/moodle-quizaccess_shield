@@ -316,7 +316,9 @@ const rasterise = async(qtext, seed, slot) => {
         ctx.font = font;
         ctx.fillStyle = style.color;
         ctx.textBaseline = 'top';
-        lines.forEach((text, i) => ctx.fillText(text, 0, i * lineheight + (lineheight - fontsize) / 2));
+        // The canvas inherits the direction, so right-to-left lines start at the right edge.
+        const start = style.direction === 'rtl' ? width : 0;
+        lines.forEach((text, i) => ctx.fillText(text, start, i * lineheight + (lineheight - fontsize) / 2));
         // Faint noise unique to the attempt: screenshots can be traced, text extraction gets harder.
         const rand = random(fnv1a(seed + '|canvas|' + slot));
         ctx.fillStyle = style.color;

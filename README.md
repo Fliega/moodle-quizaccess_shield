@@ -84,7 +84,7 @@ The images are mockups with invented data.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 3.0.2-beta (beta) |
+| Release | 3.0.3-beta (beta) |
 | Dependencies | None. No external service is needed; the signature feed is optional. |
 
 Learners need a browser with JavaScript.

@@ -106,6 +106,7 @@
 
 .qsh-avatar {
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
     width: 2.25rem;

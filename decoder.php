@@ -91,7 +91,7 @@ if ($data = $form->get_data()) {
         }
         $matches[] = [
             'fullname' => $user ? fullname($user) : get_string('unknownuserid', 'quizaccess_shield', $found['userid']),
-            'quiz' => $known ? format_string($row->quizname) : '-',
+            'quiz' => $known ? format_string($row->quizname, true, ['escape' => false]) : '-',
             'attemptid' => $found['attemptid'],
             'userid' => $found['userid'],
             'method' => get_string($method, 'quizaccess_shield'),
@@ -131,7 +131,7 @@ if ($data = $form->get_data()) {
             $user = core_user::get_user($row->userid);
             $matches[] = [
                 'fullname' => $user ? fullname($user) : '-',
-                'quiz' => format_string($quiz->name),
+                'quiz' => format_string($quiz->name, true, ['escape' => false]),
                 'attemptid' => (int)$row->attemptid,
                 'userid' => (int)$row->userid,
                 'method' => get_string('method_homoglyph', 'quizaccess_shield', (object)[

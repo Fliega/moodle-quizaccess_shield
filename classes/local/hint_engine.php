@@ -103,16 +103,16 @@ final class hint_engine {
             'synthetic' => (int)($params['synthetic'] ?? 0),
             'slot' => (int)($params['slot'] ?? 0),
             'copychars' => (int)($params['copychars'] ?? 0),
-            'away' => format_time((int)round((float)($params['away'] ?? 0))),
+            'away' => self::duration((int)round((float)($params['away'] ?? 0))),
             'delay' => format_float((float)($params['delay'] ?? 0), 1) . ' s',
             'chars' => (int)($params['chars'] ?? 0),
             'wpm' => (int)($params['wpm'] ?? 0),
-            'gap' => format_time((int)($params['gap'] ?? 0)),
+            'gap' => self::duration((int)($params['gap'] ?? 0)),
             'words' => (int)($params['words'] ?? 0),
             'dwell' => format_float((float)($params['dwell'] ?? 0), 1) . ' s',
             'zeropointer' => (int)($params['zeropointer'] ?? 0),
             'shared' => (int)($params['shared'] ?? 0),
-            'delta' => format_time((int)($params['delta'] ?? 0)),
+            'delta' => self::duration((int)($params['delta'] ?? 0)),
             'partner' => '-',
         ];
         if ($hint->hintcode === 'copy_blur_paste_cycle') {
@@ -140,6 +140,16 @@ final class hint_engine {
             'weight' => (int)$hint->weight,
             'timemodified' => (int)$hint->timemodified,
         ];
+    }
+
+    /**
+     * Length of time for use inside a sentence. format_time() turns zero seconds into "now".
+     *
+     * @param int $seconds
+     * @return string
+     */
+    private static function duration(int $seconds): string {
+        return $seconds ? format_time($seconds) : '0 ' . get_string('secs');
     }
 
     /**
