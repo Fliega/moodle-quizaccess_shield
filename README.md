@@ -173,6 +173,12 @@ learner of a cohort finding is mapped to the restored user, or removed if that u
 Look-alike letters and a scrambled source order change what screen readers announce, and canvas text cannot be read by
 them. Learners who use assistive technology need the capability `quizaccess/shield:bypassobfuscation`.
 
+## Tested with
+
+The network addresses for 400 finished attempts were found in 2 ms in a log of 1.5 million entries.
+
+Moodle 5.3, PostgreSQL 17, generated data on a development machine, one run. Times on other servers will differ.
+
 ## Known limitations
 
 - Browser extensions run in a separate JavaScript environment. The interface trap sees only scripts that are injected into
