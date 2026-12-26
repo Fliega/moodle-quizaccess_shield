@@ -115,7 +115,7 @@ final class collusion_analyzer {
             }
         }
 
-        $ips = self::submit_ips(array_map('intval', array_keys($attempts)));
+        $ips = self::submit_ips($attempts);
         $pairs = [];
         foreach ($shared as $key => $count) {
             [$a, $b] = array_map('intval', explode(':', $key));
@@ -186,21 +186,24 @@ final class collusion_analyzer {
     /**
      * IP addresses of attempt submissions from the standard log, when that log is in use.
      *
-     * @param int[] $attemptids
+     * @param \stdClass[] $attempts Attempts by id, with timefinish
      * @return array attemptid => ip
      */
-    private static function submit_ips(array $attemptids): array {
+    private static function submit_ips(array $attempts): array {
         global $DB;
-        if (!$attemptids || !$DB->get_manager()->table_exists('logstore_standard_log')) {
+        if (!$attempts || !$DB->get_manager()->table_exists('logstore_standard_log')) {
             return [];
         }
+        // The log has an index on the time, not on the event. Without a time the database reads the whole log.
+        $since = min(array_map('intval', array_column($attempts, 'timefinish'))) - HOURSECS;
         $ips = [];
-        foreach (array_chunk($attemptids, 500) as $chunk) {
+        foreach (array_chunk(array_keys($attempts), 500) as $chunk) {
             [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED);
             $params['eventname'] = '\\mod_quiz\\event\\attempt_submitted';
+            $params['since'] = $since;
             $rs = $DB->get_recordset_select(
                 'logstore_standard_log',
-                "eventname = :eventname AND objectid $insql",
+                "timecreated >= :since AND eventname = :eventname AND objectid $insql",
                 $params,
                 '',
                 'id, objectid, ip'

@@ -94,4 +94,30 @@ final class tasks_test extends \advanced_testcase {
         $this->assertFalse(local\collusion_analyzer::same_subnet('10.1.2.3', '10.1.3.3'));
         $this->assertFalse(local\collusion_analyzer::same_subnet('::1', '::1'));
     }
+
+    /**
+     * Addresses come from the log entries around the end of the attempts, not from the whole log.
+     */
+    public function test_submit_ips(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $now = time();
+        $attempts = [
+            7 => (object)['id' => 7, 'timefinish' => $now - 100],
+            8 => (object)['id' => 8, 'timefinish' => $now - 5000],
+            9 => (object)['id' => 9, 'timefinish' => $now],
+        ];
+        $entries = [[7, '10.0.0.7', $now - 99], [8, '10.0.0.8', $now - 5001], [9, '10.0.0.9', $now - 30 * DAYSECS]];
+        foreach ($entries as [$attemptid, $ip, $time]) {
+            $DB->insert_record('logstore_standard_log', (object)[
+                'eventname' => '\mod_quiz\event\attempt_submitted', 'component' => 'mod_quiz', 'action' => 'submitted',
+                'target' => 'attempt', 'objecttable' => 'quiz_attempts', 'objectid' => $attemptid, 'crud' => 'u', 'edulevel' => 2,
+                'contextid' => SYSCONTEXTID, 'contextlevel' => CONTEXT_SYSTEM, 'contextinstanceid' => 0, 'userid' => 2,
+                'timecreated' => $time, 'ip' => $ip,
+            ]);
+        }
+        $method = new \ReflectionMethod(local\collusion_analyzer::class, 'submit_ips');
+        $this->assertEquals([7 => '10.0.0.7', 8 => '10.0.0.8'], $method->invoke(null, $attempts));
+        $this->assertSame([], $method->invoke(null, []));
+    }
 }
