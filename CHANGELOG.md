@@ -2,6 +2,11 @@
 
 Copyright 2026 Fliega (https://github.com/Fliega), GPL v3 or later.
 
+## 3.0.4-beta (2026-12-26)
+
+- The search for attempts with the same wrong answers reads only the part of the site log since the first of these attempts ended, not the
+  whole log. This matters on sites with millions of log entries.
+
 ## 3.0.3-beta (2026-12-25)
 
 - Protected question text is visible in languages that are written from right to left. It was drawn outside of its box before.
