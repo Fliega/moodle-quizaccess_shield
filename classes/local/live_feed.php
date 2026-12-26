@@ -62,9 +62,9 @@ final class live_feed {
                   FROM {quizaccess_shield_attempts} sa
                   JOIN {quiz_attempts} qa ON qa.id = sa.attemptid
                  WHERE sa.quizid = :quizid AND qa.preview = 0 AND $groupsql
-                       AND (qa.state = :inprogress OR qa.timefinish > :recent)
+                       AND (qa.state = :inprogress OR qa.state = :overdue OR qa.timefinish > :recent)
               ORDER BY sa.riskscore DESC, sa.id ASC";
-        $rows = $DB->get_records_sql($sql, ['quizid' => $quiz->id, 'inprogress' => 'inprogress',
+        $rows = $DB->get_records_sql($sql, ['quizid' => $quiz->id, 'inprogress' => 'inprogress', 'overdue' => 'overdue',
             'recent' => $now - self::RECENT_FINISHED] + $groupparams, 0, self::MAX_ATTEMPTS);
 
         $attempts = [];
@@ -97,7 +97,8 @@ final class live_feed {
                     'fullname' => $user ? fullname($user) : '-',
                     'status' => (string)$row->status,
                     'score' => (int)$row->riskscore,
-                    'inprogress' => $row->state === 'inprogress',
+                    // An overdue attempt is not submitted yet either.
+                    'inprogress' => in_array($row->state, ['inprogress', 'overdue'], true),
                     'stale' => $stale,
                     'bypass' => (bool)$row->bypass,
                     'answered' => (int)($answered[$row->attemptid] ?? 0),

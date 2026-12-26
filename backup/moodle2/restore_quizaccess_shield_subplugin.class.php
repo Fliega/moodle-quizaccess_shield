@@ -68,6 +68,15 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
         global $DB;
         $data = (object)$data;
         $data->quizid = $this->get_new_parentid('quiz');
+        // The file can have been edited: same limits as the settings form.
+        if (isset($data->tier)) {
+            $data->tier = max(1, min(3, (int)$data->tier));
+        }
+        foreach (['enabled', 'honeypot', 'decoy', 'scramble', 'canvas'] as $name) {
+            if (isset($data->$name)) {
+                $data->$name = (int)!empty($data->$name);
+            }
+        }
         $data->collusionrun = 0;
         $data->timemodified = time();
         unset($data->id);

@@ -90,6 +90,7 @@ class record_events extends external_api {
             'attemptid' => $attemptid, 'heartbeat' => $heartbeat, 'nonce' => $nonce, 'signature' => $signature,
             'seq' => $seq, 'events' => $events,
         ]);
+        self::keep_login();
         [$attempt, , , $settings] = attempt_access::own_attempt((int)$params['attemptid']);
         $interval = max(10, min(120, config::int('heartbeatinterval')));
         if (!$settings || $attempt->state !== 'inprogress') {
@@ -101,6 +102,24 @@ class record_events extends external_api {
             : null;
         $result = recorder::process($row, $settings, $params['events'], $hb);
         return ['nonce' => $result['nonce'], 'interval' => $interval];
+    }
+
+    /**
+     * Keeps the login of somebody who works in an attempt, as every request to Moodle does.
+     *
+     * The page asks without a session update. Only then is an ended login an error there and does not replace the attempt.
+     * A login that has ended is not brought back.
+     */
+    private static function keep_login(): void {
+        global $CFG;
+        if (!defined('NO_SESSION_UPDATE') || !NO_SESSION_UPDATE) {
+            return;
+        }
+        $left = \core\session\manager::time_remaining(session_id())['timeremaining'];
+        // Moodle writes this time every 20 seconds at most, too.
+        if ($left > 0 && $left < $CFG->sessiontimeout - 20) {
+            \core\session\manager::touch_session(session_id());
+        }
     }
 
     /**

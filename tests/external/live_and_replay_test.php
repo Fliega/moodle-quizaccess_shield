@@ -107,4 +107,35 @@ final class live_and_replay_test extends \externallib_advanced_testcase {
         $events = array_filter($sink->get_events(), static fn($e) => $e instanceof \quizaccess_shield\event\essay_replay_viewed);
         $this->assertCount(1, $events);
     }
+
+    /**
+     * Names and hints with a "less than" sign do not stop the console, and overdue attempts stay in the list.
+     */
+    public function test_live_names_and_overdue(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz, $cm] = $this->create_shield_quiz();
+        // Names from an external user directory are not always cleaned.
+        $user = $this->getDataGenerator()->create_user();
+        $DB->set_field('user', 'firstname', '<b>Ann</b>', ['id' => $user->id]);
+        $DB->set_field('user', 'lastname', 'Lee p<0.05 x', ['id' => $user->id]);
+        [$student, $attempt] = $this->start_attempt($course, $quiz, $user);
+        $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$attempt->id, (int)$student->id);
+        $this->getDataGenerator()->get_plugin_generator('quizaccess_shield')->create_event(
+            (int)$attempt->id,
+            'war_probe_hit',
+            ['name' => 'Tool <b>one</b>, n<30 users']
+        );
+        \quizaccess_shield\local\risk_scorer::rescore($row, 2);
+        $DB->set_field('quiz_attempts', 'state', 'overdue', ['id' => $attempt->id]);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
+        $_POST['sesskey'] = sesskey();
+        $response = external_api::call_external_function('quizaccess_shield_get_live_hints', ['cmid' => $cm->id]);
+        $this->assertFalse($response['error'], json_encode($response));
+        $this->assertCount(1, $response['data']['attempts']);
+        $this->assertTrue($response['data']['attempts'][0]['inprogress']);
+        $this->assertStringContainsString('<b>Ann</b>', $response['data']['attempts'][0]['fullname']);
+        $this->assertStringContainsString('p<0.05 x', $response['data']['attempts'][0]['fullname']);
+        $this->assertStringContainsString('n<30 users', $response['data']['hints'][0]['summary']);
+    }
 }

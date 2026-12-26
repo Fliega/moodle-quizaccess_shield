@@ -124,6 +124,22 @@ final class backup_restore_test extends \advanced_testcase {
     }
 
     /**
+     * Settings out of range in the file are brought into range.
+     */
+    public function test_restore_invalid_settings(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course, $quiz] = $this->create_shield_quiz();
+        $DB->set_field('quizaccess_shield_settings', 'tier', 77, ['quizid' => $quiz->id]);
+        $DB->set_field('quizaccess_shield_settings', 'canvas', 9, ['quizid' => $quiz->id]);
+        $newquiz = $DB->get_record('quiz', ['course' => $this->duplicate($course, false)], '*', MUST_EXIST);
+        $settings = $DB->get_record('quizaccess_shield_settings', ['quizid' => $newquiz->id], '*', MUST_EXIST);
+        $this->assertEquals(3, $settings->tier);
+        $this->assertEquals(1, $settings->canvas);
+    }
+
+    /**
      * A collusion finding names the restored partner, or nobody when the partner is not part of the backup.
      */
     public function test_restore_collusion_partner(): void {

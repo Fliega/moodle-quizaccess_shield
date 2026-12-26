@@ -115,8 +115,9 @@ if ($data = $form->get_data()) {
             20000
         );
         $candidates = [];
+        $visible = watermark::strip_instruction($text);
         foreach ($rs as $row) {
-            $score = watermark::homoglyph_score($text, (string)$row->canaryseed);
+            $score = watermark::homoglyph_score($visible, (string)$row->canaryseed);
             if ($score['matches'] >= 3 && $score['score'] >= 0.8) {
                 $candidates[] = ['row' => $row, 'score' => $score];
             }

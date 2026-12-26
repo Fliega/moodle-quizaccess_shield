@@ -37,7 +37,9 @@ const SNAPSHOT_STEP = 10000;
 const MAX_POINTER = 30;
 /** Pasted text containing these came from the question itself (canary or look-alike letters). */
 const ZERO_WIDTH = /[\u200b\u200c\u2063]/;
-const NON_LATIN_LOOKALIKE = /[Ѐ-ӿͰ-Ͽ]/;
+/** A look-alike letter of the watermark next to a Latin letter. Text in Greek or Cyrillic with some Latin words is not a match. */
+const LOOKALIKES = '\u0430\u0435\u043e\u0441\u0440\u0445\u0443\u0410\u0415\u041e\u0421\u0420\u0412\u041d\u041a\u041c\u0422\u0425';
+const SWAPPED_LETTER = new RegExp(`[A-Za-z][${LOOKALIKES}]|[${LOOKALIKES}][A-Za-z]`);
 
 const fields = new WeakMap();
 const essays = [];
@@ -157,7 +159,7 @@ const onPaste = (e, field, que) => {
         chars: text.length,
         typed: state.typed,
         zw: ZERO_WIDTH.test(text),
-        homoglyph: NON_LATIN_LOOKALIKE.test(text) && /[A-Za-z]/.test(text),
+        homoglyph: SWAPPED_LETTER.test(text),
         marker: marker !== '' && text.toLowerCase().includes(marker.toLowerCase()),
     });
     markAnswered(que);

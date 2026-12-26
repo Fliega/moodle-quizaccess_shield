@@ -33,7 +33,7 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 |---|---|---|
 | Unit tests | `vendor/bin/phpunit --testsuite quizaccess_shield_testsuite` | no failures |
 | One test | `vendor/bin/phpunit --filter test_invented_numbers` | no failures |
-| Browser tests | `php admin/tool/behat/cli/run.php --tags=@quizaccess_shield` | 12 scenarios pass |
+| Browser tests | `php admin/tool/behat/cli/run.php --tags=@quizaccess_shield` | 13 scenarios pass |
 | Coding style | `moodle-plugin-ci phpcs --max-warnings 0 mod/quiz/accessrule/shield` | no output |
 | JavaScript | `npx grunt amd --root=mod/quiz/accessrule/shield` | no warnings, `amd/build` unchanged |
 
@@ -61,7 +61,8 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 - [ ] TP-25 Switch tabs twenty times: context only, the attempt stays *Clean*.
 - [ ] TP-26 An extension id on the list of allowed extensions is not reported. *PHPUnit*
 - [ ] TP-27 *Active proctor test*, network off for two minutes: *Heartbeat interruptions*, with the right length.
-- [ ] TP-28 Open two tabs of the same attempt in *Active proctor*: no interruption is reported while both are open.
+- [ ] TP-28 Open two tabs of the same attempt in *Active proctor*, wait 80 seconds, close one: no interruption is reported, neither while
+  both are open nor afterwards. *Behat*
 
 ## Watermark and accessibility
 
