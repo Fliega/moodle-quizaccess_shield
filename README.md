@@ -24,9 +24,6 @@ Shield is switched on per quiz and works next to the other access rules of Moodl
 change grades. In two of the three modes, learners confirm an integrity notice before they start. The hints are evidence
 for a conversation with the learner, not proof of misconduct, and each finding can have a harmless cause.
 
-> **Status:** This is a beta release under active development. Features and behaviour may change between releases. Test it
-> on a staging site before using it in production.
-
 ## Features
 
 ### Modes per quiz
@@ -84,26 +81,26 @@ The images are mockups with invented data.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 3.0.5-beta (beta) |
+| Release | 3.1.0 |
 | Dependencies | None. No external service is needed; the signature feed is optional. |
 
 Learners need a browser with JavaScript.
 
 ## Quality
 
-| What | How much (version 3.0.5-beta) |
+| What | How much (version 3.1.0) |
 |---|---|
 | Unit tests | 50 tests with 226 checks, Moodle 4.5 and 5.3, PostgreSQL and MariaDB |
-| Browser tests | 13 scenarios with 181 steps in Chrome |
-| Trial exam | 233 open attempts, 7 browsers at once: four students, a teacher and the tutor of one group |
+| Browser tests | 13 scenarios with 181 steps in Chrome and in Firefox on Moodle 5.3, in Chrome on Moodle 4.5 |
+| Trial exam, version 3.0.5 | 233 open attempts, 7 browsers at once: four students, a teacher and the tutor of one group |
 | Outages during the trial | server silent, refusing, answering 503, needing 8 seconds for each answer, and logins that ended |
 | Security tests | 8 roles and visitors on all pages and services, foreign attempts, invented and huge values |
 | Load | 227 attempts with 60 events each: 5 ms and 13 database reads for one request |
 | Live console with 227 attempts | 82 ms for one refresh |
 | Collusion check | the network addresses for 400 finished attempts found in 2 ms in a log of 1.5 million entries |
 
-Moodle 5.0 to 5.2 are checked by the automatic tests of the repository only. Not tested: Firefox and Safari in the
-trial exam, real phones, a real screen reader, and tools that solve quizzes with a language model. The signals were
+Moodle 5.0 to 5.2 are checked by the automatic tests of the repository only. Not tested: Safari, Firefox in
+the trial exam with many learners, real phones, a real screen reader, and tools that solve quizzes with a language model. The signals were
 tested with simulated behaviour, so there are no figures on how often they are wrong with real students. The times
 come from one development machine. These numbers do not replace a trial on your own site. The [test
 plan](docs/TEST_PLAN.md) says how to repeat the tests.

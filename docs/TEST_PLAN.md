@@ -62,7 +62,7 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 - [ ] TP-26 An extension id on the list of allowed extensions is not reported. *PHPUnit*
 - [ ] TP-27 *Active proctor test*, network off for two minutes: *Heartbeat interruptions*, with the right length.
 - [ ] TP-28 Open two tabs of the same attempt in *Active proctor*, wait 80 seconds, close one: no interruption is reported, neither while
-  both are open nor afterwards. *Behat*
+  both are open nor afterwards. Also in Firefox, and with three tabs opened at the same moment. *Behat*
 
 ## Watermark and accessibility
 
