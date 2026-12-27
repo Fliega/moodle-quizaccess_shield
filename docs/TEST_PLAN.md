@@ -87,6 +87,9 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 - [ ] TP-44 Two attempts with the same rare wrong answers, then the hourly task: a hint for both, without the name of a student of
   another group.
 - [ ] TP-45 A flagged attempt in *Active proctor* mode: one notification per proctor who may see the student. *PHPUnit*
+- [ ] TP-46 Moodle 4.5 at 390 and 1366 pixels: attempts, detail page, live console, heatmap, list of quizzes, status page and decoder.
+  *Flagged*, *Review* and *Clean* have a red, yellow and green label, the borders of the cards have the same colours, and the words
+  *Search student* appear only inside the field.
 
 ## Values a browser makes up
 

@@ -19,6 +19,8 @@ Copyright 2026 Fliega (https://github.com/Fliega), GPL v3 or later.
   solvers was copied with it. In short questions nobody was found before.
 - Numbers a manipulated browser makes up are limited, and questions that do not exist no longer appear in the heatmap.
 - A mode out of range in an edited backup file is corrected when the course is restored.
+- On Moodle 4.5, the labels for the level of a finding have their colour, distances and secondary texts look like on newer versions, and texts for
+  screen readers are no longer visible, such as the one beside the search field of the live console. That page was wider than a phone before.
 - Requests in the background give up after 60 seconds, so that a server that never answers does not stop telemetry and live console for
   good.
 

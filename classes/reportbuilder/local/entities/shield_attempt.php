@@ -114,7 +114,7 @@ class shield_attempt extends base {
                 $options = self::status_options();
                 $class = ['clean' => 'text-bg-success', 'review' => 'text-bg-warning', 'flagged' => 'text-bg-danger'];
                 $label = $options[$value] ?? s((string)$value);
-                return \html_writer::span($label, 'badge ' . ($class[$value] ?? 'text-bg-secondary'));
+                return \html_writer::span($label, 'badge qsh-badge ' . ($class[$value] ?? 'text-bg-secondary'));
             });
 
         $columns[] = (new column('heartbeatgaps', new lang_string('heartbeatgaps', 'quizaccess_shield'), $name))

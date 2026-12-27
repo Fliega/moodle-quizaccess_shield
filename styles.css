@@ -46,19 +46,19 @@
 
 /* Hint cards. */
 .qsh-hint {
-    border-left: 4px solid var(--bs-border-color);
+    border-left: 4px solid var(--bs-border-color, #dee2e6);
 }
 
 .qsh-hint-critical {
-    border-left-color: var(--bs-danger);
+    border-left-color: var(--bs-danger, var(--danger));
 }
 
 .qsh-hint-warning {
-    border-left-color: var(--bs-warning);
+    border-left-color: var(--bs-warning, var(--warning));
 }
 
 .qsh-hint-info {
-    border-left-color: var(--bs-secondary-color);
+    border-left-color: var(--bs-secondary-color, rgba(29, 33, 37, 0.75));
 }
 
 .qsh-score {
@@ -68,17 +68,17 @@
     width: 4.5rem;
     height: 4.5rem;
     border-radius: 50%;
-    border: 4px solid var(--bs-success);
+    border: 4px solid var(--bs-success, var(--success));
     font-size: 1.5rem;
     font-weight: 700;
 }
 
 .qsh-score-review {
-    border-color: var(--bs-warning);
+    border-color: var(--bs-warning, var(--warning));
 }
 
 .qsh-score-flagged {
-    border-color: var(--bs-danger);
+    border-color: var(--bs-danger, var(--danger));
 }
 
 /* Live console. */
@@ -89,19 +89,19 @@
 }
 
 .qsh-card {
-    border-left: 4px solid var(--bs-success);
+    border-left: 4px solid var(--bs-success, var(--success));
 }
 
 .qsh-card-review {
-    border-left-color: var(--bs-warning);
+    border-left-color: var(--bs-warning, var(--warning));
 }
 
 .qsh-card-flagged {
-    border-left-color: var(--bs-danger);
+    border-left-color: var(--bs-danger, var(--danger));
 }
 
 .qsh-card[data-bypass="1"] {
-    border-left-color: var(--bs-info);
+    border-left-color: var(--bs-info, var(--info));
 }
 
 .qsh-avatar {
@@ -112,7 +112,7 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 50%;
-    background: var(--bs-secondary-bg);
+    background: var(--bs-secondary-bg, #e9ecef);
     font-weight: 600;
     font-size: 0.85rem;
 }
@@ -120,15 +120,15 @@
 .qsh-card-hint {
     padding-left: 0.5rem;
     margin-bottom: 0.35rem;
-    border-left: 3px solid var(--bs-border-color);
+    border-left: 3px solid var(--bs-border-color, #dee2e6);
 }
 
 .qsh-card-hint.qsh-hint-critical {
-    border-left-color: var(--bs-danger);
+    border-left-color: var(--bs-danger, var(--danger));
 }
 
 .qsh-card-hint.qsh-hint-warning {
-    border-left-color: var(--bs-warning);
+    border-left-color: var(--bs-warning, var(--warning));
 }
 
 /* Heatmap. */
@@ -142,16 +142,16 @@
 }
 
 .qsh-tile-low {
-    background: var(--bs-success);
+    background: var(--bs-success, var(--success));
 }
 
 .qsh-tile-medium {
-    background: var(--bs-warning);
+    background: var(--bs-warning, var(--warning));
     color: #000;
 }
 
 .qsh-tile-high {
-    background: var(--bs-danger);
+    background: var(--bs-danger, var(--danger));
 }
 
 .qsh-dot {
@@ -170,7 +170,7 @@
 }
 
 .qsh-decoder-input {
-    font-family: var(--bs-font-monospace);
+    font-family: var(--bs-font-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -178,4 +178,99 @@
     .qsh-tile {
         transition: none;
     }
+}
+
+/* Moodle 4.5 comes with Bootstrap 4 and has no rules for these classes. :where() adds no weight: the rules of newer themes win. */
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .visually-hidden {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .visually-hidden:not(caption) {
+    position: absolute;
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .table-responsive .visually-hidden:not(caption) {
+    position: relative;
+    display: block;
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .gap-2 {
+    gap: 0.5rem;
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .gap-3 {
+    gap: 1rem;
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .row.g-4 {
+    margin-top: calc(-1 * var(--bs-gutter-y, 1.5rem));
+    margin-right: calc(-0.5 * var(--bs-gutter-x, 1.5rem));
+    margin-left: calc(-0.5 * var(--bs-gutter-x, 1.5rem));
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .row.g-4 > * {
+    margin-top: var(--bs-gutter-y, 1.5rem);
+    padding-right: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+    padding-left: calc(var(--bs-gutter-x, 1.5rem) * 0.5);
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .fw-bold {
+    font-weight: 700;
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-bg-light {
+    color: #000;
+    background-color: var(--light);
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-bg-success,
+:where(.qsh-badge).text-bg-success {
+    color: #fff;
+    background-color: var(--success);
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-bg-warning,
+:where(.qsh-badge).text-bg-warning {
+    color: #000;
+    background-color: var(--warning);
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-bg-danger,
+:where(.qsh-badge).text-bg-danger {
+    color: #fff;
+    background-color: var(--danger);
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-bg-info {
+    color: #fff;
+    background-color: var(--info);
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-bg-secondary,
+:where(.qsh-badge).text-bg-secondary {
+    color: #000;
+    background-color: var(--secondary);
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-body-secondary {
+    color: rgba(29, 33, 37, 0.75);
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-info-emphasis {
+    color: #00343c;
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .text-warning-emphasis {
+    color: #60451f;
+}
+
+:where(.path-mod-quiz-accessrule-shield, .path-admin-mod-quiz-accessrule-shield) .form-range {
+    width: 100%;
 }
