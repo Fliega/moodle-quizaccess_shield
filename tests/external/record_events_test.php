@@ -42,6 +42,7 @@ require_once(__DIR__ . '/../test_helper.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \quizaccess_shield\external\record_events
  * @covers     \quizaccess_shield\local\recorder
+ * @covers     \quizaccess_shield\local\heatmap
  */
 final class record_events_test extends \externallib_advanced_testcase {
     use \quizaccess_shield\test_helper;
@@ -213,5 +214,44 @@ final class record_events_test extends \externallib_advanced_testcase {
         );
         $types = $DB->get_fieldset_select('quizaccess_shield_events', 'eventtype', 'attemptid = ? ORDER BY id', [$attempt->id]);
         $this->assertSame(['shadow_dom_ext', 'shadow_dom_unlisted'], $types);
+    }
+
+    /**
+     * Numbers a browser makes up neither stop the recording nor invent questions in the heatmap.
+     */
+    public function test_invented_numbers(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz, $cm] = $this->create_shield_quiz(['tier' => 1]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $this->setUser($user);
+        $_POST['sesskey'] = sesskey();
+        $response = external_api::call_external_function('quizaccess_shield_record_events', [
+            'attemptid' => $attempt->id,
+            'events' => [
+                ['type' => 'paste', 'slot' => 1, 'data' => '{"chars":1e999,"typed":0}', 'time' => PHP_INT_MAX],
+                ['type' => 'paste', 'slot' => 999, 'data' => '{"chars":99999999999999}'],
+                ['type' => 'essay_snapshot', 'slot' => 1, 'data' => '{"chars":99999999999999,"delta":"typed"}'],
+                ['type' => 'essay_snapshot', 'slot' => PHP_INT_MAX, 'data' => '{"chars":5,"delta":"typed"}'],
+            ],
+        ]);
+        $this->assertFalse($response['error'], json_encode($response));
+        $events = array_values($DB->get_records('quizaccess_shield_events', ['attemptid' => $attempt->id], 'id'));
+        $this->assertCount(2, $events);
+        $this->assertEquals(\quizaccess_shield\local\recorder::MAX_NUMBER, json_decode($events[0]->evidence)->chars);
+        $this->assertLessThan(10 ** 13, (int)$events[0]->clientms);
+        $this->assertNull($events[1]->slot);
+        $this->assertSame(1, $DB->count_records('quizaccess_shield_snapshots', ['attemptid' => $attempt->id]));
+
+        // Rows written by earlier versions.
+        $generator = $this->getDataGenerator()->get_plugin_generator('quizaccess_shield');
+        $generator->create_event((int)$attempt->id, 'paste', [], 999);
+        for ($i = 0; $i < 3; $i++) {
+            $generator->create_event((int)$attempt->id, 'answer_timing', ['words' => 80, 'dwell' => 400], 1);
+        }
+        $this->setAdminUser();
+        $heatmap = \quizaccess_shield\local\heatmap::build((int)$quiz->id, $cm);
+        $this->assertSame([1], array_column($heatmap['slots'], 'slot'));
+        $this->assertSame(1, $heatmap['slots'][0]['fast']);
     }
 }

@@ -22,7 +22,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import * as Scope from 'quizaccess_shield/scope';
 import * as Telemetry from 'quizaccess_shield/telemetry';
 
@@ -223,7 +222,7 @@ export const start = (config) => {
 
     // Signatures are not needed for the first paint; load them after the page has settled.
     setTimeout(() => {
-        Promise.resolve(Ajax.call([{methodname: 'quizaccess_shield_get_signatures', args: {attemptid: config.a}}])[0])
+        Telemetry.call('quizaccess_shield_get_signatures', {attemptid: config.a})
             .then((result) => {
                 selectors = result.selectors || [];
                 selectors.forEach((selector) => {

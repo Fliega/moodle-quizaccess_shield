@@ -255,6 +255,25 @@ final class watermark {
     }
 
     /**
+     * Remove the hidden instruction for AI solvers, which is part of a copied question text.
+     *
+     * Its words never have look-alike letters. In a short question they outweigh the real words, and no attempt would match.
+     *
+     * @param string $text leaked text
+     * @return string
+     */
+    public static function strip_instruction(string $text): string {
+        $strings = get_string_manager();
+        foreach (array_keys($strings->get_list_of_translations(true)) as $lang) {
+            $words = preg_split('/\s+/u', trim($strings->get_string('honeypottext', 'quizaccess_shield', '{marker}', $lang)));
+            $pattern = implode('\s+', array_map(static fn(string $word): string => preg_quote($word, '/'), $words));
+            $pattern = str_replace(preg_quote('{marker}', '/'), '[A-Z][a-z]+\d{2}', $pattern);
+            $text = preg_replace('/' . $pattern . '/u', ' ', $text) ?? $text;
+        }
+        return $text;
+    }
+
+    /**
      * Compare the homoglyph pattern of a leaked text with the plan of one seed.
      *
      * @param string $text leaked text

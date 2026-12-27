@@ -44,6 +44,9 @@ const state = {
     failures: 0,
 };
 
+/** Longest time to wait for the server, so that the console goes on after a request that is never answered. */
+const TIMEOUT = 60000;
+
 /**
  * Wrap jQuery promises from core/ajax.
  *
@@ -51,7 +54,7 @@ const state = {
  * @param {Object} args
  * @returns {Promise}
  */
-const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
+const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}], true, true, false, TIMEOUT)[0]);
 
 /**
  * Initials for the avatar circle.

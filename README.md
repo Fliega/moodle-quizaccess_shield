@@ -84,10 +84,29 @@ The images are mockups with invented data.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL and MariaDB (tested), MySQL |
-| Release | 3.0.3-beta (beta) |
+| Release | 3.0.5-beta (beta) |
 | Dependencies | None. No external service is needed; the signature feed is optional. |
 
 Learners need a browser with JavaScript.
+
+## Quality
+
+| What | How much (version 3.0.5-beta) |
+|---|---|
+| Unit tests | 50 tests with 226 checks, Moodle 4.5 and 5.3, PostgreSQL and MariaDB |
+| Browser tests | 13 scenarios with 181 steps in Chrome |
+| Trial exam | 233 open attempts, 7 browsers at once: four students, a teacher and the tutor of one group |
+| Outages during the trial | server silent, refusing, answering 503, needing 8 seconds for each answer, and logins that ended |
+| Security tests | 8 roles and visitors on all pages and services, foreign attempts, invented and huge values |
+| Load | 227 attempts with 60 events each: 5 ms and 13 database reads for one request |
+| Live console with 227 attempts | 82 ms for one refresh |
+| Collusion check | the network addresses for 400 finished attempts found in 2 ms in a log of 1.5 million entries |
+
+Moodle 5.0 to 5.2 are checked by the automatic tests of the repository only. Not tested: Firefox and Safari in the
+trial exam, real phones, a real screen reader, and tools that solve quizzes with a language model. The signals were
+tested with simulated behaviour, so there are no figures on how often they are wrong with real students. The times
+come from one development machine. These numbers do not replace a trial on your own site. The [test
+plan](docs/TEST_PLAN.md) says how to repeat the tests.
 
 ## Installation
 

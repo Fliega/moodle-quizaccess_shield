@@ -2,6 +2,28 @@
 
 Copyright 2026 Fliega (https://github.com/Fliega), GPL v3 or later.
 
+## 3.0.5-beta (2026-12-26)
+
+- When the login of a student ended during an attempt, the telemetry replaced the attempt with the login page, and text that was not saved
+  yet was lost. The attempt now stays on the screen, and the quiz shows its own message about the connection.
+- Pasting an own text in Greek or Cyrillic that contains a Latin word, such as an abbreviation, no longer counts as question text that came
+  back. It could mark honest students for review. Findings recorded before are not changed.
+- A second tab with the same attempt no longer counts as an interruption. In the modes with a heartbeat, two tabs made the heartbeats of
+  each other invalid, and after one was closed the student had the finding *Heartbeat interruptions*. Findings recorded before are not
+  changed.
+- The live console no longer stops when the name of a student contains "<".
+- Overdue attempts stay in the live console until they are submitted.
+- The heatmap counts an attempt once per question for fast answers, as for all other figures. Several fast answers of one student raised the
+  rate of a question before.
+- Leak decoder: a text without the invisible characters is recognised by its look-alike letters also when the hidden instruction for AI
+  solvers was copied with it. In short questions nobody was found before.
+- Numbers a manipulated browser makes up are limited, and questions that do not exist no longer appear in the heatmap.
+- A mode out of range in an edited backup file is corrected when the course is restored.
+- On Moodle 4.5, the labels for the level of a finding have their colour, distances and secondary texts look like on newer versions, and texts for
+  screen readers are no longer visible, such as the one beside the search field of the live console. That page was wider than a phone before.
+- Requests in the background give up after 60 seconds, so that a server that never answers does not stop telemetry and live console for
+  good.
+
 ## 3.0.4-beta (2026-12-26)
 
 - The search for attempts with the same wrong answers reads only the part of the site log since the first of these attempts ended, not the

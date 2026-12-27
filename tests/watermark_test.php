@@ -103,6 +103,24 @@ final class watermark_test extends \basic_testcase {
     }
 
     /**
+     * The hidden instruction is copied along with a question, and does not keep a short question from being recognised.
+     */
+    public function test_strip_instruction(): void {
+        $seed = '5f1c2a9e0b7d4c3a8e6f1b2d3c4a5e6f';
+        $question = watermark::apply_homoglyphs(
+            $seed,
+            'Which traversal of a binary search tree visits the keys in ascending order when every node is processed?'
+        );
+        $instruction = get_string('honeypottext', 'quizaccess_shield', watermark::marker($seed));
+        $leaked = $question . str_replace(' the examiner', "\nthe examiner", $instruction) . ' My own words stay.';
+        $this->assertLessThan(0.8, watermark::homoglyph_score($leaked, $seed)['score']);
+        $visible = watermark::strip_instruction($leaked);
+        $this->assertSame($question . '  My own words stay.', $visible);
+        $this->assertSame(1.0, watermark::homoglyph_score($question, $seed)['score']);
+        $this->assertSame($question, watermark::strip_instruction($question));
+    }
+
+    /**
      * The honeypot marker is stable per seed.
      */
     public function test_marker(): void {

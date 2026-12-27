@@ -28,6 +28,8 @@ import Config from 'core/config';
 const MAX_QUEUE = 400;
 const MAX_BATCH = 60;
 const MAX_BACKOFF = 120000;
+/** Longest time to wait for the server. Without a limit, one request that is never answered would stop all later ones. */
+const TIMEOUT = 60000;
 
 const state = {
     attemptid: 0,
@@ -40,16 +42,35 @@ const state = {
     queue: [],
     busy: false,
     timer: null,
+    channel: null,
+};
+
+/**
+ * Keep the number for the next heartbeat, and pass it on to other tabs of the same attempt.
+ *
+ * The server accepts each number once and only the newest one. Tabs that do not know of each other would make the numbers of
+ * each other invalid, and the attempt would seem to be interrupted.
+ *
+ * @param {string} nonce
+ */
+const keepNonce = (nonce) => {
+    state.nonce = nonce;
+    if (state.channel) {
+        state.channel.postMessage(nonce);
+    }
 };
 
 /**
  * The module core/ajax returns jQuery promises without finally(); wrap once.
  *
+ * Without a session update, an ended session is an error here. Otherwise Moodle would replace the attempt with the login page,
+ * and answers that are not saved yet would be lost. The server function extends the session itself.
+ *
  * @param {string} methodname
  * @param {Object} args
  * @returns {Promise}
  */
-const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
+export const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}], true, true, true, TIMEOUT)[0]);
 
 /**
  * Hex encoding of a buffer.
@@ -115,7 +136,7 @@ const flush = async() => {
     try {
         const response = await call('quizaccess_shield_record_events', args);
         if (response.nonce) {
-            state.nonce = response.nonce;
+            keepNonce(response.nonce);
         }
         if (response.interval) {
             state.interval = response.interval * 1000;
@@ -164,7 +185,13 @@ const beacon = () => {
 export const init = ({attemptid, heartbeat, nonce, key, interval}) => {
     state.attemptid = attemptid;
     state.heartbeat = !!heartbeat;
-    state.nonce = nonce || '';
+    if (heartbeat && window.BroadcastChannel) {
+        state.channel = new BroadcastChannel(`quizaccess_shield-${attemptid}`);
+        state.channel.onmessage = (message) => {
+            state.nonce = String(message.data);
+        };
+    }
+    keepNonce(nonce || '');
     state.key = key || '';
     state.interval = Math.max(10, interval || 15) * 1000;
     window.addEventListener('pagehide', beacon);

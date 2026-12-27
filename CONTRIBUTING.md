@@ -33,6 +33,11 @@ vendor/bin/phpunit --testsuite quizaccess_shield_testsuite
 php admin/tool/behat/cli/run.php --tags=@quizaccess_shield
 ```
 
+## Test plan
+
+The [test plan](docs/TEST_PLAN.md) lists the test data, the automatic tests and the cases to go through by hand. A change that adds
+or fixes something adds or changes a case there.
+
 ## License
 
 Contributions are accepted under the GNU General Public License v3 or later, the license of this project.

@@ -43,6 +43,11 @@ final class recorder {
     /** Max keys kept per evidence payload. */
     public const MAX_KEYS = 16;
 
+    /** Largest number kept in an evidence payload. */
+    public const MAX_NUMBER = 1000000000;
+    /** Latest client time kept, in milliseconds (year 2286). */
+    private const MAX_CLIENTMS = 9999999999999;
+
     /** Event types that do not need a rescore on their own. */
     private const QUIET_TYPES = ['answer', 'answer_timing', 'tab_focus', 'heartbeat_invalid'];
 
@@ -80,6 +85,8 @@ final class recorder {
                 $records[] = $record;
             }
         }
+        // The browser can send any number. A question that is not in the quiz would show up in the heatmap.
+        $lastslot = $events ? $DB->count_records('quiz_slots', ['quizid' => $row->quizid]) : 0;
         $snaproom = max(0, config::int('maxsnapshots') - $row->snapshotcount);
         foreach (array_slice($events, 0, self::MAX_BATCH) as $event) {
             $type = (string)($event['type'] ?? '');
@@ -88,7 +95,8 @@ final class recorder {
             }
             $evidence = self::clean_evidence((string)($event['data'] ?? ''));
             $slot = max(0, (int)($event['slot'] ?? 0));
-            $clientms = max(0, (int)($event['time'] ?? 0));
+            $slot = $slot > $lastslot ? 0 : $slot;
+            $clientms = max(0, min(self::MAX_CLIENTMS, (int)($event['time'] ?? 0)));
             if ($type === 'essay_snapshot') {
                 if (count($snapshots) < $snaproom && $slot > 0) {
                     $snapshots[] = (object)[
@@ -218,6 +226,8 @@ final class recorder {
             if (is_bool($value)) {
                 $clean[$key] = $value;
             } else if (is_int($value) || is_float($value)) {
+                // Infinite numbers cannot be stored as JSON.
+                $value = max(-self::MAX_NUMBER, min(self::MAX_NUMBER, $value));
                 $clean[$key] = is_float($value) ? round($value, 3) : $value;
             } else if (is_string($value)) {
                 $clean[$key] = \core_text::substr(clean_param($value, PARAM_TEXT), 0, 128);

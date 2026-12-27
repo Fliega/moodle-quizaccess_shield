@@ -54,6 +54,7 @@ final class heatmap {
         $base = "FROM {quizaccess_shield_events} e
                  JOIN {quizaccess_shield_attempts} sa ON sa.attemptid = e.attemptid
                  JOIN {quiz_attempts} qa ON qa.id = sa.attemptid AND qa.preview = 0
+                 JOIN {quiz_slots} qs ON qs.quizid = sa.quizid AND qs.slot = e.slot
                 WHERE sa.quizid = :quizid AND e.slot IS NOT NULL AND $groupsql";
         $total = $DB->count_records_sql(
             "SELECT COUNT(1)
@@ -71,6 +72,7 @@ final class heatmap {
                                       $base AND e.eventtype $insql
                                    GROUP BY e.slot, e.eventtype", $params);
         $flagged = [];
+        $fast = [];
         foreach ($rs as $row) {
             $slot = (int)$row->slot;
             $slots[$slot] = $slots[$slot] ?? self::empty_row($slot);
@@ -100,7 +102,8 @@ final class heatmap {
             ) {
                 $slot = (int)$row->slot;
                 $slots[$slot] = $slots[$slot] ?? self::empty_row($slot);
-                $slots[$slot]['fast']++;
+                $fast[$slot][(int)$row->attemptid] = true;
+                $slots[$slot]['fast'] = count($fast[$slot]);
                 $flagged[$slot][(int)$row->attemptid] = true;
             }
         }
