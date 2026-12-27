@@ -65,7 +65,6 @@ Teachers, editing teachers and managers can open the reports and the live consol
 
 ### Known gaps
 
-- This is a beta version, and functions may change.
 - Detection of extensions is incomplete. The list of known extensions is empty at first and has to be maintained by you.
 - Seven common question types are covered. Drawing, drag and drop, CodeRunner and LTI questions are left alone.
 - Attempts in the Moodle App are not monitored.

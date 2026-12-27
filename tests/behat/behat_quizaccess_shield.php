@@ -66,17 +66,23 @@ class behat_quizaccess_shield extends behat_base {
     }
 
     /**
-     * Pastes a text into the answer field of the only question on the page.
+     * Copies a text somewhere else and pastes it into the answer field of the only question on the page, with the keyboard.
      *
      * @When I paste :text into the answer protected by Shield
      * @param string $text The text.
      */
     public function i_paste_into_the_answer(string $text): void {
         $this->execute_script('
-            const data = new DataTransfer();
-            data.setData("text/plain", ' . json_encode($text) . ');
-            document.querySelector(".que .answer input, .que .answer textarea")
-                .dispatchEvent(new ClipboardEvent("paste", {clipboardData: data, bubbles: true}));');
+            const source = document.createElement("textarea");
+            source.id = "shield-paste-source";
+            source.value = ' . json_encode($text) . ';
+            document.body.append(source);
+            source.select();');
+        self::type_keys($this->getSession(), [behat_keys::CONTROL, 'c', behat_keys::NULL]);
+        $this->execute_script('
+            document.getElementById("shield-paste-source").remove();
+            document.querySelector(".que .answer input, .que .answer textarea").focus();');
+        self::type_keys($this->getSession(), [behat_keys::CONTROL, 'v', behat_keys::NULL]);
     }
 
     /**

@@ -30,6 +30,8 @@ const MAX_BATCH = 60;
 const MAX_BACKOFF = 120000;
 /** Longest time to wait for the server. Without a limit, one request that is never answered would stop all later ones. */
 const TIMEOUT = 60000;
+/** Time for the other tabs to receive the new number before one of them may send. */
+const HANDOVER = 300;
 
 const state = {
     attemptid: 0,
@@ -103,15 +105,68 @@ const sign = async(nonce, seq) => {
 };
 
 /**
+ * Run a piece of work while no other tab of the same attempt does.
+ *
+ * Tabs that send at the same moment use the same number, and the server refuses the second one. As both then wait equally long,
+ * they would meet again and again. Without https the browser has no locks, and the tabs only differ in their waiting time.
+ *
+ * @param {Function} work returns a promise
+ * @returns {Promise}
+ */
+const alone = async(work) => {
+    if (!state.channel || !navigator.locks) {
+        return work();
+    }
+    let started = false;
+    try {
+        return await navigator.locks.request(`quizaccess_shield-${state.attemptid}`, () => {
+            started = true;
+            return work();
+        });
+    } catch (e) {
+        if (started) {
+            throw e;
+        }
+        return work();
+    }
+};
+
+/**
  * Plan the next flush.
  */
 const schedule = () => {
     clearTimeout(state.timer);
-    state.timer = setTimeout(flush, state.interval + state.backoff);
+    // Up to a second less, so that several tabs do not keep the same rhythm.
+    state.timer = setTimeout(flush, state.interval + state.backoff - Math.round(Math.random() * 1000));
 };
 
 /**
- * Send queued events and, when enabled, a heartbeat.
+ * Send events and, when enabled, a heartbeat with the newest number.
+ *
+ * @param {Object[]} events
+ * @returns {Promise<void>}
+ */
+const send = async(events) => {
+    const args = {attemptid: state.attemptid, events};
+    if (state.heartbeat && state.nonce) {
+        state.seq++;
+        args.heartbeat = true;
+        args.nonce = state.nonce;
+        args.seq = state.seq;
+        args.signature = await sign(state.nonce, state.seq);
+    }
+    const response = await call('quizaccess_shield_record_events', args);
+    if (response.interval) {
+        state.interval = response.interval * 1000;
+    }
+    if (response.nonce) {
+        keepNonce(response.nonce);
+        await new Promise((resolve) => setTimeout(resolve, HANDOVER));
+    }
+};
+
+/**
+ * Send what is waiting and plan the next time.
  *
  * @returns {Promise<void>}
  */
@@ -125,22 +180,8 @@ const flush = async() => {
     }
     state.busy = true;
     const events = state.queue.splice(0, MAX_BATCH);
-    const args = {attemptid: state.attemptid, events};
-    if (state.heartbeat && state.nonce) {
-        state.seq++;
-        args.heartbeat = true;
-        args.nonce = state.nonce;
-        args.seq = state.seq;
-        args.signature = await sign(state.nonce, state.seq);
-    }
     try {
-        const response = await call('quizaccess_shield_record_events', args);
-        if (response.nonce) {
-            keepNonce(response.nonce);
-        }
-        if (response.interval) {
-            state.interval = response.interval * 1000;
-        }
+        await alone(() => send(events));
         state.backoff = 0;
     } catch (e) {
         // Network trouble: keep the events and slow down. Students are not interrupted by messages.

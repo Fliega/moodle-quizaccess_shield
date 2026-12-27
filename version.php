@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'quizaccess_shield';
-$plugin->version = 2026122610;
+$plugin->version = 2026122700;
 $plugin->requires = 2024100700; // Moodle 4.5 LTS.
 $plugin->supported = [405, 503];
-$plugin->maturity = MATURITY_BETA;
-$plugin->release = '3.0.5-beta';
+$plugin->maturity = MATURITY_STABLE;
+$plugin->release = '3.1.0';

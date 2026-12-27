@@ -2,6 +2,15 @@
 
 Copyright 2026 Fliega (https://github.com/Fliega), GPL v3 or later.
 
+## 3.1.0 (2026-12-27)
+
+First stable version of the 3.x series.
+
+- Tabs with the same attempt send their heartbeats one after the other. When two of them sent at the same moment, the server refused one, and
+  as both then waited equally long, this could repeat. In bad cases the attempt had the finding *Heartbeat interruptions* although nothing was
+  interrupted.
+- The browser tests copy and paste with the keyboard and also run in Firefox.
+
 ## 3.0.5-beta (2026-12-26)
 
 - When the login of a student ended during an attempt, the telemetry replaced the attempt with the login page, and text that was not saved
