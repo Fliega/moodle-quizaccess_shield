@@ -18,7 +18,7 @@
  * Weighted scoring and sequence correlation.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -34,7 +34,7 @@ use quizaccess_shield\event\attempt_status_changed;
  * rescore() loads the events of one attempt, stores the result and keeps the hints in sync.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

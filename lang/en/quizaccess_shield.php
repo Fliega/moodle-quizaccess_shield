@@ -18,7 +18,7 @@
  * English strings for quizaccess_shield.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -114,31 +114,31 @@ $string['heartbeatgap_desc'] = 'A pause in heartbeats longer than this is record
 $string['heartbeatgaps'] = 'Heartbeat gaps';
 $string['heartbeatinterval'] = 'Flush and heartbeat interval (seconds)';
 $string['heartbeatinterval_desc'] = 'How often the browser sends telemetry. Shorter intervals give faster live updates but more requests: 1000 students at 15 seconds is about 67 requests per second.';
-$string['heartbeatsummary'] = '{$a->count} heartbeats, {$a->gaps} gap(s)';
+$string['heartbeatsummary'] = 'Heartbeats: {$a->count}, gaps: {$a->gaps}';
 $string['heatmap'] = 'Question compromise heatmap';
 $string['heatmapcaption'] = 'Anomalies per question slot';
 $string['heatmapintro'] = 'Share of the {$a} attempts with copying, pasting, synthetic clicks, decoy selections or answers faster than reading per question. A question that stands out may be circulating online.';
-$string['hint_bulk_paste'] = '{$a->count} paste(s) into empty answers in slot(s) {$a->slots}, {$a->chars} characters in total, with no typing before.';
+$string['hint_bulk_paste'] = 'Text was pasted into empty answers with no typing before, {$a->chars} characters in total. Times seen: {$a->count}. Slots: {$a->slots}.';
 $string['hint_bulk_paste_title'] = 'Large paste without typing';
 $string['hint_copy_blur_paste_cycle'] = 'Question text of slot {$a->slot} was copied ({$a->copychars} characters), the quiz lost focus for {$a->away}, and {$a->action} {$a->delay} after returning. Times seen: {$a->count}.';
 $string['hint_copy_blur_paste_cycle_title'] = 'Copy, leave the quiz, paste';
-$string['hint_decoy_option_selected'] = 'An option that no person can see or reach by keyboard was selected in slot(s) {$a->slots}. This only happens when a script selects inputs.';
+$string['hint_decoy_option_selected'] = 'An option that no person can see or reach by keyboard was selected. Slots: {$a->slots}. This only happens when a script selects inputs.';
 $string['hint_decoy_option_selected_title'] = 'Hidden decoy option selected';
 $string['hint_devtools_suspected'] = 'The window size suggests docked developer tools. Side panels and zoom can cause the same. Context only.';
 $string['hint_devtools_suspected_title'] = 'Developer tools possibly open';
-$string['hint_heartbeat_gap'] = 'The browser stopped reporting {$a->count} time(s), the longest for {$a->gap}. Causes include network loss, a sleeping device, a closed browser or paused scripts.';
+$string['hint_heartbeat_gap'] = 'The browser stopped reporting, the longest time for {$a->gap}. Times seen: {$a->count}. Causes include network loss, a sleeping device, a closed browser or paused scripts.';
 $string['hint_heartbeat_gap_title'] = 'Heartbeat interruptions';
-$string['hint_honeypot_copied'] = 'Copied text in slot(s) {$a->slots} included the invisible instruction meant for AI tools. People only copy it when they select the whole question text, for example to paste it somewhere else.';
+$string['hint_honeypot_copied'] = 'Copied text included the invisible instruction meant for AI tools. Slots: {$a->slots}. People only copy it when they select the whole question text, for example to paste it somewhere else.';
 $string['hint_honeypot_copied_title'] = 'Hidden instruction copied';
-$string['hint_injected_ui'] = 'Interface elements that are not part of Moodle and look like "solve with AI" controls appeared in or over slot(s) {$a->slots}.';
+$string['hint_injected_ui'] = 'Interface elements that are not part of Moodle and look like "solve with AI" controls appeared in or over a question. Slots: {$a->slots}.';
 $string['hint_injected_ui_title'] = 'Injected solver controls';
 $string['hint_peer_collusion'] = 'This attempt shares {$a->shared} rare wrong answers with the attempt of {$a->partner}; the attempts finished {$a->delta} apart or from the same network.';
 $string['hint_peer_collusion_title'] = 'Shared rare wrong answers';
-$string['hint_pointer_linear'] = '{$a->count} answer click(s) came with no pointer movement before them or with a perfectly straight path.';
+$string['hint_pointer_linear'] = 'Answers were clicked with no pointer movement before or with a perfectly straight path. Times seen: {$a->count}.';
 $string['hint_pointer_linear_title'] = 'Unusual pointer movement';
-$string['hint_prompt_echo_paste'] = 'Pasted text in slot(s) {$a->slots} ({$a->chars} characters) carried the invisible watermark, look-alike letters or the hidden marker word of this quiz. The text went out of the quiz and came back, for example through an AI tool.';
+$string['hint_prompt_echo_paste'] = 'Pasted text ({$a->chars} characters) carried the invisible watermark, look-alike letters or the hidden marker word of this quiz. Slots: {$a->slots}. The text went out of the quiz and came back, for example through an AI tool.';
 $string['hint_prompt_echo_paste_title'] = 'Question text came back in a paste';
-$string['hint_question_copy'] = 'Question text was copied {$a->count} time(s) in slot(s) {$a->slots} without a matching paste or tab switch.';
+$string['hint_question_copy'] = 'Question text was copied without a matching paste or tab switch. Times seen: {$a->count}. Slots: {$a->slots}.';
 $string['hint_question_copy_title'] = 'Question text copied';
 $string['hint_shadow_dom_ext'] = 'A script of an extension on the solver list ({$a->origin}) attached hidden interface elements to the quiz page. Answer clicks made by script in this attempt: {$a->synthetic}.';
 $string['hint_shadow_dom_ext_title'] = 'Known solver extension on the page';
@@ -146,13 +146,13 @@ $string['hint_shadow_dom_unlisted'] = 'An extension that is not on the solver li
 $string['hint_shadow_dom_unlisted_title'] = 'Extension attached interface elements';
 $string['hint_superhuman_speed'] = '{$a->count} questions of about {$a->words} words each were answered after {$a->dwell} on average, {$a->zeropointer} of them without any pointer movement.';
 $string['hint_superhuman_speed_title'] = 'Answers faster than reading';
-$string['hint_tab_blur'] = 'The quiz tab or window lost focus {$a->count} time(s) without copying or pasting around it. Context only.';
+$string['hint_tab_blur'] = 'The quiz tab or window lost focus without copying or pasting around it. Times seen: {$a->count}. Context only.';
 $string['hint_tab_blur_title'] = 'Quiz left';
-$string['hint_transcription_typing'] = 'A typing burst in slot(s) {$a->slots} ran at {$a->wpm} words per minute over {$a->chars} characters with almost no corrections and no pauses at sentence ends. This rhythm is typical of copying text from another screen.';
+$string['hint_transcription_typing'] = 'A typing burst ran at {$a->wpm} words per minute over {$a->chars} characters with almost no corrections and no pauses at sentence ends. Slots: {$a->slots}. This rhythm is typical of copying text from another screen.';
 $string['hint_transcription_typing_title'] = 'Even, fast typing without corrections';
 $string['hint_unknown'] = 'A finding of a type this version does not describe.';
 $string['hint_unknown_title'] = 'Other finding';
-$string['hint_untrusted_input'] = '{$a->count} answer selection(s) in slot(s) {$a->slots} were generated by a script (isTrusted=false), not by mouse, touch or keyboard.';
+$string['hint_untrusted_input'] = 'Answers were selected by a script (isTrusted=false), not by mouse, touch or keyboard. Times seen: {$a->count}. Slots: {$a->slots}.';
 $string['hint_untrusted_input_title'] = 'Answers selected by script';
 $string['hint_war_probe_hit'] = 'The browser exposes files of the extension "{$a->name}", which is on the solver list.';
 $string['hint_war_probe_hit_title'] = 'Known solver extension installed';
@@ -311,10 +311,10 @@ $string['status_enable_advice'] = 'Shield is switched off site-wide. Quizzes kee
 $string['status_flagged'] = 'Flagged';
 $string['status_qtypes_advice'] = 'No question type is monitored. Pick at least one under Question types.';
 $string['status_review'] = 'Review';
-$string['status_signatures'] = '{$a->extensions} extension(s), {$a->selectors} selector(s); feed last synced: {$a->synced}';
+$string['status_signatures'] = 'Extensions: {$a->extensions}, selectors: {$a->selectors}; feed last synced: {$a->synced}';
 $string['status_signatures_advice'] = 'The registry is empty, so known-extension checks find nothing. Add entries or a feed URL in the settings.';
 $string['status_usage'] = 'Usage';
-$string['status_usage_value'] = '{$a->quizzes} quiz(zes) with Shield, {$a->attempts} attempt record(s)';
+$string['status_usage_value'] = 'Quizzes with Shield: {$a->quizzes}, attempt records: {$a->attempts}';
 $string['statuspage'] = 'Shield status';
 $string['submitted'] = 'Submitted';
 $string['taskanalysecollusion'] = 'Run the Shield cohort analysis';
@@ -331,7 +331,7 @@ $string['unknownuser'] = 'Unknown user';
 $string['unknownuserid'] = 'Unknown user ({$a})';
 $string['viewattempt'] = 'Open the attempt in Shield';
 $string['weight'] = 'Weight';
-$string['weight_desc'] = 'Default {$a->default}, counted at most {$a->max} time(s). 0 turns the finding off.';
+$string['weight_desc'] = 'Default {$a->default}, counted no more often than {$a->max}. 0 turns the finding off.';
 $string['weightfor'] = 'Weight: {$a}';
 $string['weightlabel'] = 'Weight: {$a}';
 $string['wpmthreshold'] = 'Transcription speed (words per minute)';

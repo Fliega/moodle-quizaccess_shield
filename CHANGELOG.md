@@ -1,6 +1,11 @@
 # Changelog
 
-Copyright 2026 Fliega (https://github.com/Fliega), GPL v3 or later.
+Copyright 2026 Fliega (http://fliega.com), GPL v3 or later.
+
+## 3.1.1 (2026-12-31)
+
+- Findings and status texts read naturally for one and for many. They had words such as "1 paste(s)".
+- Essay replay: the slider begins and ends below the curve. It was much wider than the chart.
 
 ## 3.1.0 (2026-12-27)
 
