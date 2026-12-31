@@ -24,11 +24,17 @@
 
 import Ajax from 'core/ajax';
 import Notification from 'core/notification';
-import {getStrings} from 'core/str';
+import {getString, getStrings} from 'core/str';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const COLOURS = {typed: 'var(--bs-primary)', pasted: 'var(--bs-danger)', deleted: 'var(--bs-secondary-color)',
     idle: 'var(--bs-border-color)'};
+
+/** Longest time to wait for the server, so that the button works again after a request that is never answered. */
+const TIMEOUT = 30000;
+
+/** Shown when the server cannot be reached. Loaded with the page, because then no text can be loaded any more. */
+let offline = '';
 
 /**
  * Wrap jQuery promises from core/ajax.
@@ -37,7 +43,7 @@ const COLOURS = {typed: 'var(--bs-primary)', pasted: 'var(--bs-danger)', deleted
  * @param {Object} args
  * @returns {Promise}
  */
-const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
+const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}], true, true, false, TIMEOUT)[0]);
 
 /**
  * Create an SVG element.
@@ -113,7 +119,7 @@ const draw = (body, data, labels) => {
         cursor.setAttribute('cy', String(y(s.chars)));
         const seconds = Math.round(s.offset / 1000);
         readout.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · ` +
-            `${s.chars} · ${labels[s.delta] || s.delta}${s.wpm ? ' · ' + s.wpm + ' wpm' : ''}`;
+            `${s.chars} · ${labels[s.delta] || s.delta}${s.wpm ? ' · ' + s.wpm + ' ' + labels.wpm : ''}`;
     };
     range.addEventListener('input', update);
     update();
@@ -130,6 +136,7 @@ const draw = (body, data, labels) => {
 const load = async(section, button) => {
     const body = section.querySelector('[data-region="qsh-replay-body"]');
     button.disabled = true;
+    body.textContent = '';
     try {
         const data = await call('quizaccess_shield_get_essay_replay', {
             attemptid: parseInt(section.dataset.attemptid, 10),
@@ -144,15 +151,24 @@ const load = async(section, button) => {
             {key: 'delta_pasted', component: 'quizaccess_shield'},
             {key: 'delta_deleted', component: 'quizaccess_shield'},
             {key: 'delta_idle', component: 'quizaccess_shield'},
+            {key: 'wordsperminute', component: 'quizaccess_shield'},
         ]);
         draw(body, data, {
             summary: strings[0], legend: strings[1], scrubber: strings[2], empty: strings[3],
-            typed: strings[4], pasted: strings[5], deleted: strings[6], idle: strings[7],
+            typed: strings[4], pasted: strings[5], deleted: strings[6], idle: strings[7], wpm: strings[8],
         });
         button.hidden = true;
     } catch (error) {
         button.disabled = false;
-        Notification.exception(error);
+        if (error.errorcode || !offline) {
+            Notification.exception(error);
+            return;
+        }
+        const message = document.createElement('p');
+        message.className = 'text-danger mb-0';
+        message.setAttribute('role', 'alert');
+        message.textContent = offline;
+        body.replaceChildren(message);
     }
 };
 
@@ -160,6 +176,12 @@ const load = async(section, button) => {
  * Bind replay buttons.
  */
 export const init = () => {
+    getString('replayerror', 'quizaccess_shield').then((text) => {
+        offline = text;
+        return text;
+    }).catch(() => {
+        // Without the text, the general message of Moodle is shown.
+    });
     document.querySelectorAll('[data-region="qsh-replay"]').forEach((section) => {
         const button = section.querySelector('[data-action="qsh-load-replay"]');
         if (button && !button.dataset.bound) {

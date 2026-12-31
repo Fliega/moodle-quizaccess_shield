@@ -55,6 +55,7 @@ final class collusion_analyzer {
      */
     public static function analyse(int $quizid): array {
         global $DB;
+        self::forget_own_attempts($quizid);
         $limit = config::int('collusionmaxattempts');
         $attempts = $DB->get_records_select(
             'quiz_attempts',
@@ -73,7 +74,8 @@ final class collusion_analyzer {
             $byusage[(int)$attempt->uniqueid] = (int)$attempt->id;
         }
 
-        // Wrong answers per attempt, and an index from (slot, answer) to the attempts that gave it.
+        // Wrong answers per attempt, and an index from (question, answer) to the attempts that gave it. A slot is not enough:
+        // with random questions, two students can have different questions in the same place.
         $wrong = [];
         $index = [];
         foreach (array_chunk(array_keys($byusage), 500) as $chunk) {
@@ -83,15 +85,17 @@ final class collusion_analyzer {
                 "questionusageid $insql",
                 $params,
                 '',
-                'id, questionusageid, slot, responsesummary, rightanswer'
+                'id, questionusageid, questionid, responsesummary, rightanswer'
             );
             foreach ($rs as $qa) {
                 $response = trim((string)$qa->responsesummary);
-                if ($response === '' || $response === trim((string)$qa->rightanswer)) {
+                $right = trim((string)$qa->rightanswer);
+                // An essay has no right answer, so nothing written there is a wrong one.
+                if ($response === '' || $right === '' || $response === $right) {
                     continue;
                 }
                 $attemptid = $byusage[(int)$qa->questionusageid];
-                $key = $qa->slot . '|' . sha1(\core_text::strtolower($response));
+                $key = $qa->questionid . '|' . sha1(\core_text::strtolower($response));
                 $wrong[$attemptid] = ($wrong[$attemptid] ?? 0) + 1;
                 $index[$key][] = $attemptid;
             }
@@ -110,6 +114,10 @@ final class collusion_analyzer {
                 for ($j = $i + 1; $j < $n; $j++) {
                     $a = min($ids[$i], $ids[$j]);
                     $b = max($ids[$i], $ids[$j]);
+                    // The same student in a second attempt makes the same mistakes again.
+                    if ($attempts[$a]->userid === $attempts[$b]->userid) {
+                        continue;
+                    }
                     $shared[$a . ':' . $b] = ($shared[$a . ':' . $b] ?? 0) + 1;
                 }
             }
@@ -136,6 +144,35 @@ final class collusion_analyzer {
             self::record($quizid, $attempts[$pair['b']], $attempts[$pair['a']], $pair);
         }
         return ['attempts' => count($attempts), 'pairs' => $pairs];
+    }
+
+    /**
+     * Remove findings that name the student as the partner of the own attempt. Versions up to 3.1.1 stored them.
+     *
+     * @param int $quizid
+     * @return void
+     */
+    public static function forget_own_attempts(int $quizid): void {
+        global $DB;
+        $events = $DB->get_records_sql("SELECT e.id, e.attemptid, e.evidence, sa.userid
+                                          FROM {quizaccess_shield_attempts} sa
+                                          JOIN {quizaccess_shield_events} e ON e.attemptid = sa.attemptid
+                                         WHERE sa.quizid = ? AND e.eventtype = 'peer_collusion'", [$quizid]);
+        $own = array_filter($events, static function ($event): bool {
+            $evidence = json_decode((string)$event->evidence, true) ?: [];
+            return (int)($evidence['partneruserid'] ?? 0) === (int)$event->userid;
+        });
+        if (!$own) {
+            return;
+        }
+        $DB->delete_records_list('quizaccess_shield_events', 'id', array_keys($own));
+        $settings = quiz_settings_store::get($quizid);
+        foreach (array_unique(array_column($own, 'attemptid')) as $attemptid) {
+            $row = attempt_manager::get((int)$attemptid);
+            if ($row) {
+                risk_scorer::rescore($row, $settings ? (int)$settings->tier : 1);
+            }
+        }
     }
 
     /**

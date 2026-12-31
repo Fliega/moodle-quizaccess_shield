@@ -124,4 +124,99 @@ class behat_quizaccess_shield extends behat_base {
             throw new \Behat\Mink\Exception\ExpectationException("Accepted: $accepted, refused: $refused.", $this->getSession());
         }
     }
+
+    /**
+     * Pages of Shield: "Report", "Live", "Heatmap" and "Decoder" of a quiz, and "Attempt" for "quiz > username".
+     *
+     * A third name opens the attempt through the address of another quiz: "quiz > username > other quiz".
+     *
+     * @param string $type Kind of page.
+     * @param string $identifier Names, see above.
+     * @return moodle_url
+     */
+    protected function resolve_page_instance_url(string $type, string $identifier): moodle_url {
+        [$quizname, $username, $through] = array_pad(array_map('trim', explode('>', $identifier)), 3, '');
+        $id = $this->get_course_module_for_identifier($through ?: $quizname)->id;
+        $folder = '/mod/quiz/accessrule/shield/';
+        switch (strtolower($type)) {
+            case 'report':
+                return new moodle_url($folder . 'report.php', ['id' => $id]);
+            case 'live':
+            case 'heatmap':
+                return new moodle_url($folder . 'report.php', ['id' => $id, 'mode' => strtolower($type)]);
+            case 'decoder':
+                return new moodle_url($folder . 'decoder.php', ['id' => $id]);
+            case 'attempt':
+                $attemptid = $this->newest_attempt($quizname, $username)->id;
+                return new moodle_url($folder . 'report.php', ['id' => $id, 'mode' => 'attempt', 'attempt' => $attemptid]);
+            default:
+                throw new Exception("Unknown page of Shield: $type");
+        }
+    }
+
+    /**
+     * The newest attempt of a person at a quiz.
+     *
+     * @param string $quizname
+     * @param string $username
+     * @return stdClass
+     */
+    private function newest_attempt(string $quizname, string $username): stdClass {
+        global $DB;
+        $params = [
+            'quiz' => $DB->get_field('quiz', 'id', ['name' => $quizname], MUST_EXIST),
+            'userid' => $this->get_user_id_by_identifier($username),
+        ];
+        $attempts = $DB->get_records('quiz_attempts', $params, 'id DESC', '*', 0, 1);
+        return reset($attempts);
+    }
+
+    /**
+     * Asks for a page with the login of the current person and expects a refusal. Opening it would end the scenario.
+     *
+     * @Then the :type page of :identifier should be refused by Quiz Shield
+     * @param string $type Kind of page, see resolve_page_instance_url().
+     * @param string $identifier Names, see resolve_page_instance_url().
+     */
+    public function the_page_should_be_refused(string $type, string $identifier): void {
+        $url = json_encode($this->resolve_page_instance_url($type, $identifier)->out(false));
+        $this->execute_script("window.shieldAnswer = null;
+            fetch($url).then((answer) => answer.text().then((text) => {
+                const page = new DOMParser().parseFromString(text, 'text/html');
+                const error = page.querySelector('[data-rel=\"fatalerror\"]');
+                window.shieldAnswer = error ? 'refused' : answer.url + ' ' + page.title;
+            }));");
+        $answer = $this->spin(fn() => $this->evaluate_script('window.shieldAnswer'), [], self::get_extended_timeout());
+        if ($answer !== 'refused' && !preg_match('~/(login|enrol)/index\.php~', $answer)) {
+            throw new \Behat\Mink\Exception\ExpectationException("Not refused: $answer", $this->getSession());
+        }
+    }
+
+    /**
+     * Puts a copy of a question text, as it was shown to a person, into the decoder.
+     *
+     * @When I enter a leak of :username from :quizname into the decoder of Quiz Shield
+     * @param string $username User name.
+     * @param string $quizname Name of the quiz.
+     */
+    public function i_enter_a_leak(string $username, string $quizname): void {
+        $attempt = $this->newest_attempt($quizname, $username);
+        $hidden = \quizaccess_shield\local\watermark::canary((int)$attempt->userid, (int)$attempt->id);
+        $this->execute_script('document.querySelector("[name=leaked]").value = '
+            . json_encode('TCP guarantees' . $hidden . ' in-order delivery.') . ';');
+    }
+
+    /**
+     * Checks that an event of a kind has arrived, also when it was sent while the page was left.
+     *
+     * @Then Quiz Shield should have recorded a :type event for question :slot
+     * @param string $type Event type.
+     * @param int $slot Slot of the question.
+     */
+    public function an_event_should_be_recorded(string $type, int $slot): void {
+        global $DB;
+        $this->spin(static function () use ($DB, $type, $slot) {
+            return $DB->record_exists('quizaccess_shield_events', ['eventtype' => $type, 'slot' => $slot]);
+        }, [], self::get_extended_timeout());
+    }
 }

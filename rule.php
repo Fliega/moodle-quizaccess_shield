@@ -185,6 +185,9 @@ class quizaccess_shield extends access_rule_base {
         if (has_capability('quizaccess/shield:viewreports', $context)) {
             $url = new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $this->quizobj->get_cmid()]);
             $messages[] = html_writer::link($url, get_string('openreport', 'quizaccess_shield'));
+        } else if (has_capability('quizaccess/shield:liveproctor', $context)) {
+            $url = new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $this->quizobj->get_cmid(), 'mode' => 'live']);
+            $messages[] = html_writer::link($url, get_string('openlive', 'quizaccess_shield'));
         }
         return $messages;
     }

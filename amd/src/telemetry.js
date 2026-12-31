@@ -42,6 +42,10 @@ const state = {
     interval: 15000,
     backoff: 0,
     queue: [],
+    /** Events of the request that has no answer yet. */
+    sending: [],
+    /** Called before the last events are sent. */
+    leaving: [],
     busy: false,
     timer: null,
     channel: null,
@@ -180,6 +184,7 @@ const flush = async() => {
     }
     state.busy = true;
     const events = state.queue.splice(0, MAX_BATCH);
+    state.sending = events;
     try {
         await alone(() => send(events));
         state.backoff = 0;
@@ -189,28 +194,63 @@ const flush = async() => {
         state.queue.splice(MAX_QUEUE);
         state.backoff = Math.min(MAX_BACKOFF, Math.max(5000, state.backoff * 2));
     } finally {
+        state.sending = [];
         state.busy = false;
         schedule();
     }
 };
 
 /**
- * Last-chance flush when the page goes away (navigation between quiz pages).
+ * Hand a batch over to the browser, which sends it even when the page is gone.
+ *
+ * @param {Object[]} events
+ * @returns {boolean} false when the browser takes no more
  */
-const beacon = () => {
-    if (!state.queue.length || !navigator.sendBeacon) {
-        return;
-    }
-    const events = state.queue.splice(0, MAX_BATCH);
+const sendBeacon = (events) => {
     const url = `${Config.wwwroot}/lib/ajax/service.php?sesskey=${encodeURIComponent(Config.sesskey)}` +
         '&info=quizaccess_shield_record_events';
     const body = JSON.stringify([{index: 0, methodname: 'quizaccess_shield_record_events',
         args: {attemptid: state.attemptid, events}}]);
     try {
-        navigator.sendBeacon(url, body);
+        return navigator.sendBeacon(url, body);
     } catch (e) {
-        state.queue.unshift(...events);
+        return false;
     }
+};
+
+/**
+ * Send everything that is waiting while the page is hidden or goes away (navigation between quiz pages).
+ */
+const beacon = () => {
+    if (!navigator.sendBeacon) {
+        return;
+    }
+    while (state.queue.length) {
+        const events = state.queue.splice(0, MAX_BATCH);
+        if (!sendBeacon(events)) {
+            state.queue.unshift(...events);
+            return;
+        }
+    }
+};
+
+/**
+ * The page goes away. A request without an answer is cut off by that, so its events are sent once more; the server keeps them once.
+ */
+const leave = () => {
+    state.leaving.forEach((listener) => listener());
+    state.queue.unshift(...state.sending);
+    state.sending = [];
+    beacon();
+};
+
+/**
+ * Register work that has to be done before the last events of the page are sent.
+ *
+ * @param {Function} listener
+ */
+export const beforeLeaving = (listener) => {
+    state.leaving.push(listener);
 };
 
 /**
@@ -235,7 +275,7 @@ export const init = ({attemptid, heartbeat, nonce, key, interval}) => {
     keepNonce(nonce || '');
     state.key = key || '';
     state.interval = Math.max(10, interval || 15) * 1000;
-    window.addEventListener('pagehide', beacon);
+    window.addEventListener('pagehide', leave);
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
             beacon();

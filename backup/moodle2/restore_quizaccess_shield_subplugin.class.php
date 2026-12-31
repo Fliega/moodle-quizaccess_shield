@@ -77,6 +77,9 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
                 $data->$name = (int)!empty($data->$name);
             }
         }
+        if ((int)($data->tier ?? 1) < 3) {
+            $data->canvas = 0;
+        }
         $data->collusionrun = 0;
         $data->timemodified = time();
         unset($data->id);
@@ -193,6 +196,18 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
     }
 
     /**
+     * Whether a hint can be shown. The file can have been edited, and the reports look up texts by code and severity.
+     *
+     * @param stdClass $data
+     * @return bool
+     */
+    protected static function is_valid_hint(stdClass $data): bool {
+        return preg_match('/^[a-z_]{1,50}$/', (string)$data->hintcode)
+            && in_array($data->severity, ['critical', 'warning', 'info'], true)
+            && preg_match('/^[0-9,]*$/', (string)$data->slots);
+    }
+
+    /**
      * Insert or park a child row.
      *
      * @param string $table events, hints or snapshots
@@ -201,8 +216,11 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
      */
     protected function child(string $table, stdClass $data): void {
         global $DB;
-        if (!$this->currentold) {
+        if (!$this->currentold || ($table === 'hints' && !self::is_valid_hint($data))) {
             return;
+        }
+        if ($table === 'snapshots' && !in_array($data->deltatype, ['typed', 'pasted', 'deleted', 'idle'], true)) {
+            $data->deltatype = 'idle';
         }
         if ($this->currentattemptid) {
             unset($data->id);
@@ -242,6 +260,9 @@ class restore_quizaccess_shield_subplugin extends restore_mod_quiz_access_subplu
         $record = clone($data);
         unset($record->id, $record->oldattemptid);
         $record->attemptid = $newattemptid;
+        if (!in_array($record->status ?? '', ['clean', 'review', 'flagged'], true)) {
+            $record->status = 'clean';
+        }
         $record->hbkey = bin2hex(random_bytes(32));
         $record->hbnonce = bin2hex(random_bytes(16));
         $DB->insert_record('quizaccess_shield_attempts', $record);

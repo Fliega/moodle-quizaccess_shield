@@ -26,6 +26,7 @@
 namespace quizaccess_shield;
 
 use quizaccess_shield\local\hint_engine;
+use quizaccess_shield\local\signals;
 
 /**
  * Tests for hint_engine::render().
@@ -53,5 +54,32 @@ final class hint_engine_test extends \advanced_testcase {
             $summary('copy_blur_paste_cycle', ['slot' => 4, 'copychars' => 158, 'away' => 0.3, 'delay' => 0.9, 'chars' => 485,
                 'kind' => 'paste'])
         );
+    }
+
+    /**
+     * Every finding has a title and an explanation without gaps, with the least and with the most that can be stored for it.
+     */
+    public function test_every_finding_can_be_explained(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $partner = $this->getDataGenerator()->create_user(['firstname' => 'Aoife', 'lastname' => "O'Brien"]);
+        $full = json_encode(['count' => 2, 'origin' => 'moz-extension://abc', 'name' => 'Tool n<30', 'synthetic' => 1, 'slot' => 3,
+            'copychars' => 80, 'away' => 12.4, 'delay' => 1.5, 'kind' => 'paste', 'chars' => 300, 'wpm' => 190, 'gap' => 95,
+            'words' => 64, 'dwell' => 0.9, 'zeropointer' => 3, 'shared' => 4, 'delta' => 0, 'partner' => (int)$partner->id]);
+        foreach (array_keys(signals::FINDINGS) as $code) {
+            foreach (['', $full] as $params) {
+                $hint = (object)['hintcode' => $code, 'severity' => signals::severity($code), 'params' => $params,
+                    'slots' => $params ? '1,3' : null, 'weight' => 5, 'timemodified' => 1];
+                $rendered = hint_engine::render($hint);
+                $this->assertNotSame(get_string('hint_unknown_title', 'quizaccess_shield'), $rendered['title'], $code);
+                $this->assertDoesNotMatchRegularExpression('/\{\$a|\[\[/', $rendered['title'] . $rendered['summary'], $code);
+            }
+            if ($code === 'peer_collusion') {
+                $this->assertStringContainsString("Aoife O'Brien", $rendered['summary']);
+            }
+        }
+        $unknown = (object)['hintcode' => 'from_the_future', 'severity' => 'info', 'params' => null, 'slots' => null, 'weight' => 0,
+            'timemodified' => 1];
+        $this->assertSame(get_string('hint_unknown_title', 'quizaccess_shield'), hint_engine::render($unknown)['title']);
     }
 }

@@ -2,6 +2,22 @@
 
 Copyright 2026 Fliega (http://fliega.com), GPL v3 or later.
 
+## 3.1.2 (2027-01-01)
+
+- Similar wrong answers: a student with two attempts was reported as the partner of himself or herself. Such findings are removed by the next
+  nightly task, and the scores are calculated again.
+- Similar wrong answers: with shuffled or random questions, answers to different questions were compared. Essays are left out.
+- What was typed or pasted last before leaving the page could be missing.
+- Events whose confirmation was lost were stored and counted twice.
+- Typing in short answer fields is recorded like typing in essays.
+- Live console: a person with only the right to watch it had no link on the quiz page, and got a button and tabs that were refused.
+- Live console: during an outage it says that the list is old, instead of opening a window with a technical message.
+- Live console: replaced findings disappear, the last chosen filter counts, and a refresh keeps the keyboard focus.
+- Essay replay: long essays were cut off, and the button stayed blocked after an outage.
+- Notifications go only to people who can still enter the course, and lead to a page they may open.
+- Privacy: export and deletion also find a person who is only named in a finding about somebody else.
+- Restoring an edited backup file no longer accepts unknown statuses and findings.
+
 ## 3.1.1 (2026-12-31)
 
 - Findings and status texts read naturally for one and for many. They had words such as "1 paste(s)".

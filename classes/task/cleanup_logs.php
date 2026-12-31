@@ -27,6 +27,7 @@ namespace quizaccess_shield\task;
 
 use quizaccess_shield\event\logs_pruned;
 use quizaccess_shield\local\attempt_manager;
+use quizaccess_shield\local\collusion_analyzer;
 use quizaccess_shield\local\config;
 use quizaccess_shield\local\schema_guard;
 
@@ -81,6 +82,14 @@ class cleanup_logs extends \core\task\scheduled_task {
                                        LEFT JOIN {quiz_attempts} qa ON qa.id = sa.attemptid
                                            WHERE qa.id IS NULL");
         attempt_manager::delete_attempts($orphans);
+
+        $quizids = $DB->get_fieldset_sql("SELECT DISTINCT sa.quizid
+                                            FROM {quizaccess_shield_attempts} sa
+                                            JOIN {quizaccess_shield_hints} h ON h.attemptid = sa.attemptid
+                                           WHERE h.hintcode = 'peer_collusion'");
+        foreach ($quizids as $quizid) {
+            collusion_analyzer::forget_own_attempts((int)$quizid);
+        }
 
         mtrace(sprintf(
             'quizaccess_shield: removed %d expired and %d orphaned attempt record(s) in %.2fs.',

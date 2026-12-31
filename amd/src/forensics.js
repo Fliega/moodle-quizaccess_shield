@@ -43,6 +43,7 @@ const SWAPPED_LETTER = new RegExp(`[A-Za-z][${LOOKALIKES}]|[${LOOKALIKES}][A-Za-
 
 const fields = new WeakMap();
 const essays = [];
+const states = [];
 const visibleSince = new Map();
 const movesAtVisible = new Map();
 const answered = new Set();
@@ -68,6 +69,7 @@ const stateOf = (field, que) => {
     if (!state) {
         state = {slot: Scope.slotOf(que), qtype: Scope.qtypeOf(que), typed: 0, pasted: false, burst: null};
         fields.set(field, state);
+        states.push(state);
     }
     return state;
 };
@@ -449,12 +451,10 @@ export const start = (config) => {
     watchPointer();
     watchVisibility(questions);
     setInterval(snapshot, SNAPSHOT_STEP);
-    setInterval(() => essays.forEach((essay) => {
-        const state = stateOf(essay.field, essay.que);
+    setInterval(() => states.forEach((state) => {
         if (state.burst && performance.now() - state.burst.last > BURST_IDLE) {
             endBurst(state);
         }
     }), 2000);
-    // Plain text fields outside essays also end bursts when idle.
-    window.addEventListener('pagehide', () => essays.forEach((essay) => endBurst(stateOf(essay.field, essay.que))));
+    Telemetry.beforeLeaving(() => states.forEach(endBurst));
 };

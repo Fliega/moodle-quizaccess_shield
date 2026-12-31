@@ -66,3 +66,14 @@ Feature: An attempt with Shield is not disturbed
     When I open the attempt with Quiz Shield in a second tab
     And I wait "30" seconds
     Then the heartbeats of the attempt should be accepted by Quiz Shield
+
+  Scenario: What was typed last arrives although the student leaves the page at once
+    When I set the field with xpath "//div[contains(@class, 'que')]//input[@type='text']" to ""
+    And I click on "//div[contains(@class, 'que')]//input[@type='text']" "xpath_element"
+    And I type "The Transmission Control Protocol numbers every segment."
+    And I press "Finish attempt ..."
+    Then I should see "Answer saved"
+    And Quiz Shield should have recorded a "typing_burst" event for question 1
+    And I press "Submit all and finish"
+    And I click on "Submit all and finish" "button" in the "Submit all your answers and finish?" "dialogue"
+    And I should see "Finished"

@@ -78,10 +78,7 @@ final class notifier {
         $context = \context_module::instance($cm->id);
         $student = \core_user::get_user($row->userid);
         $recipients = get_users_by_capability($context, 'quizaccess/shield:liveproctor', 'u.*', 'u.id ASC');
-        $url = new \moodle_url(
-            '/mod/quiz/accessrule/shield/report.php',
-            ['id' => $cm->id, 'mode' => 'attempt', 'attempt' => $attemptid]
-        );
+        $course = get_course($quiz->course);
         $sent = 0;
         foreach ($recipients as $recipient) {
             if ($sent >= self::MAX_RECIPIENTS) {
@@ -90,9 +87,16 @@ final class notifier {
             if ((int)$recipient->id === $row->userid || !group_access::can_see($cm, $row->userid, (int)$recipient->id)) {
                 continue;
             }
+            // The capability stays with somebody whose enrolment has ended or whose course is hidden, the access does not.
+            if (!can_access_course($course, $recipient, '', true)) {
+                continue;
+            }
+            $url = new \moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $cm->id]
+                + (has_capability('quizaccess/shield:viewreports', $context, $recipient)
+                    ? ['mode' => 'attempt', 'attempt' => $attemptid] : ['mode' => 'live']));
             $a = (object)[
                 'student' => $student ? fullname($student) : '-',
-                'quiz' => format_string($quiz->name, true, ['context' => $context]),
+                'quiz' => format_string($quiz->name, true, ['context' => $context, 'escape' => false]),
                 'score' => $row->riskscore,
                 'url' => $url->out(false),
             ];
