@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,75 +6,49 @@ Shield: quiz integrity and anti-scraping
 
 ## Short summary
 
-Quiz access rule that gives hints on AI browser extensions, pasted answers and scripted clicks, and watermarks questions to trace leaks. A hint is not proof of cheating. Beta for Moodle 4.5 to 5.3.
+Quiz access rule for exam integrity in Moodle 4.5 to 5.3: hints on AI browser extensions, pasted answers and scripted clicks, and watermarks to trace leaked questions. A hint is not proof of cheating.
 
 ## Description
 
-Some browser extensions read a quiz page and fill in answers from a language model. Question banks appear on homework sites a few days after an exam. A teacher then has a suspicion but little to go on. Shield records technical signs during an attempt and explains them in plain sentences, so that a conversation with the student can start from facts.
+`Quiz access rule` `mod/quiz/accessrule/shield`
 
-### Hints, never a verdict
+Shield takes notes during a quiz and shows teachers what looks unusual. It never says that somebody cheated, ends no attempt and changes no mark. You switch it on for each quiz, and it needs no other plugin.
 
-Shield does not accuse anyone, change grades or end attempts. Each finding adds points to a score, and an attempt above a threshold is marked for review. A score can be wrong in both directions. A password manager, a poor connection or notes pasted from a student's own draft can all cause findings, and a careful cheater may cause none. Do not base a sanction on the score alone.
+**Highlights**
 
-### What teachers see
+- **Signs in plain words**: "485 characters were pasted 0.9 seconds after returning to the quiz"
+- **Replay**: did the answer grow by typing or arrive in one piece?
+- **Leaked questions**: an invisible mark shows from which attempt a text was copied
+- **Browser helpers**: hints on extensions and scripts that answer for the student
+- **Three modes**: silent, visible with a notice, or strict
+- **Review list**: attempts with many signs first, with limits you set
+- **Same rare mistakes**: pairs of attempts that share them
+- **Allowed tools**: a list for password managers and other harmless extensions
 
-- Copying a question, leaving the quiz and pasting a long text shortly afterwards
-- Answers selected by a script, or a browser controlled by automation software
-- Typing with an even, fast rhythm, and answers given faster than the question can be read
-- Pairs of attempts with the same rare wrong answers
-- A replay of how the length of an essay grew, without its text
+*Limits: A hint is no proof of cheating, and it can be wrong. The signs are tested with simulated behaviour only. Attempts in the Moodle app are not recorded. Tell students that you use it.*
 
-A live console shows running attempts. The report offers filters, a download and a heatmap of questions.
+## Pictures
 
-### Making questions harder to copy
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
 
-Question text can carry an invisible watermark and a pattern of look-alike letters for each attempt. If a text appears on a website, paste it into the Leak decoder to find the attempt it was copied from. This does not say who published it. Hidden instructions and a hidden answer option can expose automated solvers.
-
-These measures make scraping harder but cannot prevent it. They work in the browser after the page has loaded, so a program that reads the page earlier gets the original text. A photo of the screen contains no invisible characters.
-
-### Three modes for each quiz
-
-- Silent: records signs and protects question text; students see no notice.
-- Active proctor: students confirm an integrity notice, interruptions become visible, and teachers are notified.
-- High security: also marks interrupted attempts for review and can draw question text as an image.
-
-### Data protection and duty to inform
-
-This plugin monitors the behaviour of students. In many countries you need a legal basis, a data protection assessment and information in advance. Talk to your data protection officer before the first use.
-
-- Stored for each attempt are a score, events with timings and counts, a watermark seed and the length of essays over time. Keystrokes, answer texts and pasted texts are not stored.
-- Comparing attempts also uses saved answers, finish times and network addresses from the Moodle log.
-- Silent mode shows no notice. If you use it, announce the monitoring in your exam rules, or choose another mode.
-- Data is deleted after 180 days by default. The Privacy API supports export and deletion.
-- Nothing is sent to an external service. If you enter the address of a signature list, it is downloaded daily.
-
-### Accessibility
-
-Look-alike letters, scrambled text and text drawn as an image cause problems for screen readers. Give students who use them the capability `quizaccess/shield:bypassobfuscation`. No role has it by default.
-
-### Access to the results
-
-Teachers, editing teachers and managers can open the reports and the live console. With separate groups, they see only students of their own groups unless they may access all groups. The decoder for the whole site and the status page are for managers.
-
-### Getting it ready
-
-1. Install the plugin and check the page Shield status under Site administration > Plugins > Activity modules > Quiz.
-2. In the settings of a quiz, open Integrity and anti-scraping (Shield), set Use Shield to Yes and choose a mode. It is off for new quizzes.
-3. Try a practice quiz with your usual browsers and tools.
-4. After the exam, select Open the Shield integrity report on the quiz page.
-
-### Known gaps
-
-- Detection of extensions is incomplete. The list of known extensions is empty at first and has to be maintained by you.
-- Seven common question types are covered. Drawing, drag and drop, CodeRunner and LTI questions are left alone.
-- Attempts in the Moodle App are not monitored.
+1. Shield. The timeline of one attempt: question text was copied, the quiz was left for 22 seconds, and 485 characters were pasted 0.9 seconds after returning. The teacher reads one sentence about it. What Shield cannot know is why. A hint is no proof.
+2. List of the attempts at an online exam, sorted by score. One attempt with 135 points is flagged, two with 50 points are marked for review, and the others are clean.
+3. Report on one attempt with two hints in plain sentences: question text was copied, the quiz lost focus for 22 seconds, and 485 characters were pasted 0.9 seconds after the return.
+4. Replay of an essay answer as a line over time. It stays at zero, rises in red to 485 characters in one step because the text was pasted, and then grows only a little by typing.
+5. Live view of a running exam with one card per student. The cards show the answered questions, the score and the hints so far, and buttons above filter by flagged, review and clean.
+6. Leak decoder with a question text that was pasted from a forum. The result names the student and the attempt from which the text was copied, with the note that this need not be the person who posted it.
+7. Dialog before the exam starts. An integrity notice explains to the student what the browser reports during the quiz, with a box to confirm it, and the time limit is shown below.
 
 ## Tags
 
 quiz access rule, exam integrity, academic integrity, AI cheating, browser extensions, watermark, question leak, proctoring
 
+## Privacy field
+
+This plugin monitors the behaviour of students during quiz attempts. Depending on your country you need a legal basis, a data protection assessment and information of the students in advance. Stored for each attempt are a score, events with timings and counts, a watermark seed and the length of essays over time. Keystrokes, answer texts and pasted texts are not stored. The comparison of attempts also uses saved answers, finish times and network addresses from the Moodle log. In silent mode students see no notice, so announce the monitoring in your exam rules. Data is deleted after 180 days by default, and the Privacy API supports export and deletion. No data is sent to an external service; an optional signature list is only downloaded.
+
 ## Links
 
-- Source code: https://github.com/Fliega/moodle-quizaccess_shield
+- Source code: https://fliega.github.io/#plugin=moodle-quizaccess_shield
 - Documentation: https://github.com/Fliega/moodle-quizaccess_shield#readme
 - Issue tracker: https://github.com/Fliega/moodle-quizaccess_shield/issues
