@@ -181,4 +181,39 @@ final class backup_restore_test extends \advanced_testcase {
             $this->assertSame($partnerid, $params['partner']);
         }
     }
+
+    /**
+     * A file that was edited by hand cannot store a state or a finding that would break the reports.
+     */
+    public function test_restore_edited_telemetry(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 2]);
+        $DB->set_field('quizaccess_shield_settings', 'canvas', 1, ['quizid' => $quiz->id]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$attempt->id, (int)$user->id);
+        $DB->set_field('quizaccess_shield_attempts', 'status', 'excellent', ['id' => $row->id]);
+        $hint = ['attemptid' => $attempt->id, 'params' => '{}', 'slots' => '1', 'weight' => 5];
+        $hint += ['timecreated' => 1, 'timemodified' => 1];
+        $hints = [
+            ['hintcode' => 'tab_blur', 'severity' => 'info'],
+            ['hintcode' => 'webdriver', 'severity' => 'fatal'],
+            ['hintcode' => 'bulk_paste', 'severity' => 'warning', 'slots' => '1; 2'],
+            ['hintcode' => '<b>', 'severity' => 'info'],
+        ];
+        foreach ($hints as $values) {
+            $DB->insert_record('quizaccess_shield_hints', (object)($values + $hint));
+        }
+        $generator = $this->getDataGenerator()->get_plugin_generator('quizaccess_shield');
+        $generator->create_snapshot((int)$attempt->id, 1, 50, 'dictated', 1000);
+
+        $newquiz = $DB->get_record('quiz', ['course' => $this->duplicate($course, true)], '*', MUST_EXIST);
+        $this->assertEquals(0, $DB->get_field('quizaccess_shield_settings', 'canvas', ['quizid' => $newquiz->id]));
+        $newrow = $DB->get_record('quizaccess_shield_attempts', ['quizid' => $newquiz->id], '*', MUST_EXIST);
+        $this->assertSame('clean', $newrow->status);
+        $codes = $DB->get_fieldset_select('quizaccess_shield_hints', 'hintcode', 'attemptid = ?', [$newrow->attemptid]);
+        $this->assertSame(['tab_blur'], $codes);
+        $this->assertSame('idle', $DB->get_field('quizaccess_shield_snapshots', 'deltatype', ['attemptid' => $newrow->attemptid]));
+    }
 }

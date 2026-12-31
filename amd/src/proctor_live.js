@@ -42,6 +42,12 @@ const state = {
     labels: {},
     timer: null,
     failures: 0,
+    /** Set after the first answer. Before it, an empty list would only say that nothing is known yet. */
+    loaded: false,
+    /** Number of the newest drawing. */
+    drawing: 0,
+    /** HTML of the cards on the page. */
+    html: null,
 };
 
 /** Longest time to wait for the server, so that the console goes on after a request that is never answered. */
@@ -89,6 +95,11 @@ const visible = (attempt) => {
  * @returns {Promise<void>}
  */
 const render = async() => {
+    if (!state.loaded) {
+        return;
+    }
+    state.drawing++;
+    const drawing = state.drawing;
     const grid = state.root.querySelector('[data-region="qsh-grid"]');
     const detail = state.root.dataset.detailurl;
     const counts = {all: 0, flagged: 0, review: 0, clean: 0, bypass: 0};
@@ -121,7 +132,7 @@ const render = async() => {
             inprogress: attempt.inprogress,
             hints: hints.slice(0, 2),
             more: Math.max(0, hints.length - 2),
-            detailurl: `${detail}&attempt=${attempt.attemptid}`,
+            detailurl: detail ? `${detail}&attempt=${attempt.attemptid}` : '',
         });
     });
     Object.keys(counts).forEach((key) => {
@@ -132,9 +143,41 @@ const render = async() => {
     });
     const rendered = await Promise.all(contexts.map(
         (context) => Templates.renderForPromise('quizaccess_shield/live_card', context)));
-    grid.innerHTML = rendered.length ? rendered.map((item) => item.html).join('') :
-        `<p class="text-body-secondary">${state.labels.empty}</p>`;
+    if (drawing !== state.drawing) {
+        // Another filter was chosen, or newer data arrived, while the cards were made.
+        return;
+    }
+    const html = rendered.map((item) => item.html).join('');
+    if (html === state.html) {
+        // Screen readers read out what is replaced here, and the focus would be lost.
+        return;
+    }
+    state.html = html;
+    const focused = grid.contains(document.activeElement) ? document.activeElement.getAttribute('href') : null;
+    if (html) {
+        grid.innerHTML = html;
+    } else {
+        const empty = document.createElement('p');
+        empty.className = 'text-body-secondary';
+        empty.textContent = state.labels.empty;
+        grid.replaceChildren(empty);
+    }
     grid.setAttribute('aria-busy', 'false');
+    const link = focused && Array.from(grid.querySelectorAll('a')).find((item) => item.getAttribute('href') === focused);
+    if (link) {
+        link.focus();
+    }
+};
+
+/**
+ * Say that the list may be out of date, or take that back.
+ *
+ * @param {boolean} offline
+ */
+const showOffline = (offline) => {
+    const note = state.root.querySelector('[data-region="qsh-offline"]');
+    note.hidden = !offline;
+    note.textContent = offline ? state.labels.offline : '';
 };
 
 /**
@@ -156,8 +199,15 @@ const poll = async() => {
             list.push(hint);
             state.hints.set(hint.attemptid, list);
         });
+        // A finding can be replaced by a more exact one, and attempts leave the list some time after their end.
+        const codes = new Map(result.attempts.map((attempt) => [attempt.attemptid, attempt.codes]));
+        state.hints.forEach((list, attemptid) => {
+            state.hints.set(attemptid, list.filter((hint) => (codes.get(attemptid) || []).includes(hint.code)));
+        });
         state.since = result.servertime - 1;
         state.failures = 0;
+        state.loaded = true;
+        showOffline(false);
         await render();
         const updated = state.root.querySelector('[data-region="qsh-updated"]');
         if (updated) {
@@ -165,7 +215,9 @@ const poll = async() => {
         }
     } catch (error) {
         state.failures++;
-        if (state.failures === 1) {
+        if (!error.errorcode) {
+            showOffline(true);
+        } else if (state.failures === 1) {
             Notification.exception(error);
         }
     }
@@ -218,8 +270,10 @@ export const init = async() => {
         {key: 'status_flagged', component: 'quizaccess_shield'},
         {key: 'lastupdated', component: 'quizaccess_shield'},
         {key: 'noattemptslive', component: 'quizaccess_shield'},
+        {key: 'liveoffline', component: 'quizaccess_shield'},
     ]);
-    state.labels = {clean: strings[0], review: strings[1], flagged: strings[2], updated: strings[3], empty: strings[4]};
+    state.labels = {clean: strings[0], review: strings[1], flagged: strings[2], updated: strings[3], empty: strings[4],
+        offline: strings[5]};
     bindControls();
     poll();
 };

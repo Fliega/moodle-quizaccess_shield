@@ -87,6 +87,13 @@ final class live_feed {
                                                  GROUP BY attemptid", $params);
             $total = $DB->count_records('quiz_slots', ['quizid' => $quiz->id]);
 
+            // A finding can be replaced by a more exact one. The console drops what is not in this list any more.
+            $codes = [];
+            $fields = 'id, attemptid, hintcode';
+            foreach ($DB->get_records_select('quizaccess_shield_hints', "attemptid $insql", $params, 'id', $fields) as $hint) {
+                $codes[(int)$hint->attemptid][] = (string)$hint->hintcode;
+            }
+
             foreach ($rows as $row) {
                 $user = $users[$row->userid] ?? null;
                 $stale = $tier >= 2 && $row->state === 'inprogress' && (int)$row->lastheartbeat > 0
@@ -103,6 +110,7 @@ final class live_feed {
                     'bypass' => (bool)$row->bypass,
                     'answered' => (int)($answered[$row->attemptid] ?? 0),
                     'total' => $total,
+                    'codes' => $codes[(int)$row->attemptid] ?? [],
                     'lastseen' => (int)max($row->lastheartbeat, $row->timemodified),
                 ];
             }

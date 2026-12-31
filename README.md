@@ -66,17 +66,18 @@ Moodle 5.1 `public/mod/quiz/accessrule/shield`). Then set *Use Shield* to *Yes* 
 
 <br>
 
-| What | How much (version 3.1.1; the rows marked * were measured with 3.1.0) |
+| What | How much (version 3.1.2; the rows marked * were measured with 3.1.0) |
 |---|---|
-| Unit tests | 50 tests with 226 checks, Moodle 5.3 (PostgreSQL, MariaDB) and 4.5 (PostgreSQL) |
-| Browser tests | 13 scenarios with 181 steps in Firefox on Moodle 5.3; in Chrome with version 3.1.0 |
+| Unit tests | 86 tests with 431 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
+| Browser tests | 22 scenarios with 395 steps in Chrome, Moodle 4.5 and 5.3, with accessibility checks |
+| JavaScript tests | 66 tests, also with a server that refuses, hangs or has ended the login |
 | Trial exam (version 3.0.5) | 233 open attempts, 7 browsers at once: four students, a teacher and the tutor of one group |
 | Outages during the trial * | server silent, refusing, answering 503, needing 8 seconds for each answer, and logins that ended |
 | Security * | 8 roles and visitors on all pages and services, foreign attempts, invented and huge values |
 | Load * | 227 attempts with 60 events each: 5 ms and 13 database reads for one request; 82 ms for one refresh of the live console |
 | Shared wrong answers * | network addresses for 400 finished attempts found in 2 ms in a log of 1.5 million entries |
 
-Moodle 5.0 to 5.2 are checked by the automatic tests of the repository only. Also not tested: Firefox with many learners, and a
+Moodle 5.0 to 5.2 are checked by the automatic tests of the repository only. Also not tested: this version in Firefox (3.1.1 was), Firefox with many learners, and a
 real screen reader. The times come from one development machine. The [test plan](docs/TEST_PLAN.md) says how to repeat it.
 
 </details>

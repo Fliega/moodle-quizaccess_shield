@@ -66,9 +66,10 @@ trait test_helper {
      * @param \stdClass $course
      * @param \stdClass $quiz
      * @param \stdClass|null $user
+     * @param int $number number of the attempt
      * @return array [user, attempt]
      */
-    protected function start_attempt(\stdClass $course, \stdClass $quiz, ?\stdClass $user = null): array {
+    protected function start_attempt(\stdClass $course, \stdClass $quiz, ?\stdClass $user = null, int $number = 1): array {
         $generator = $this->getDataGenerator();
         $user = $user ?? $generator->create_user();
         $generator->enrol_user($user->id, $course->id, 'student');
@@ -76,9 +77,27 @@ trait test_helper {
         $quba = \question_engine::make_questions_usage_by_activity('mod_quiz', $quizobj->get_context());
         $quba->set_preferred_behaviour($quizobj->get_quiz()->preferredbehaviour);
         $timenow = time();
-        $attempt = quiz_create_attempt($quizobj, 1, false, $timenow, false, $user->id);
-        quiz_start_new_attempt($quizobj, $quba, $attempt, 1, $timenow);
+        $attempt = quiz_create_attempt($quizobj, $number, false, $timenow, false, $user->id);
+        quiz_start_new_attempt($quizobj, $quba, $attempt, $number, $timenow);
         quiz_attempt_save_started($quizobj, $quba, $attempt);
         return [$user, $attempt];
+    }
+
+    /**
+     * Submit an attempt.
+     *
+     * @param int $attemptid
+     * @param int $time
+     * @return void
+     */
+    protected function finish_attempt(int $attemptid, int $time): void {
+        $attempt = \mod_quiz\quiz_attempt::create($attemptid);
+        // Moodle 5.0 split finishing into submit and grade; 4.5 has process_finish().
+        if (method_exists($attempt, 'process_submit')) {
+            $attempt->process_submit($time, false);
+            $attempt->process_grade_submission($time);
+        } else {
+            $attempt->process_finish($time, false);
+        }
     }
 }

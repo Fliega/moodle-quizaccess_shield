@@ -254,4 +254,107 @@ final class record_events_test extends \externallib_advanced_testcase {
         $this->assertSame([1], array_column($heatmap['slots'], 'slot'));
         $this->assertSame(1, $heatmap['slots'][0]['fast']);
     }
+
+    /**
+     * A batch that the page sends again, because it got no answer in time, is counted once.
+     */
+    public function test_batch_sent_again(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 1]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $this->setUser($user);
+        $copy = ['type' => 'copy', 'slot' => 1, 'data' => '{"chars":80,"intext":true}', 'time' => 1790000000000];
+        $blur = ['type' => 'tab_blur', 'time' => 1790000001000];
+        $snapshot = ['type' => 'essay_snapshot', 'slot' => 1, 'data' => '{"chars":5,"delta":"typed"}', 'time' => 1790000002000];
+        record_events::execute((int)$attempt->id, false, '', '', 0, [$copy, $blur, $snapshot]);
+        $score = $DB->get_field('quizaccess_shield_attempts', 'riskscore', ['attemptid' => $attempt->id]);
+
+        // The second time, one more event has joined the queue, and one happened in the same millisecond elsewhere.
+        $later = ['time' => 1790000003000] + $copy;
+        $elsewhere = ['type' => 'paste', 'data' => '{"chars":3,"typed":1}'] + $copy;
+        record_events::execute((int)$attempt->id, false, '', '', 0, [$copy, $blur, $snapshot, $elsewhere]);
+        $row = $DB->get_record('quizaccess_shield_attempts', ['attemptid' => $attempt->id]);
+        $this->assertEquals(3, $row->eventcount);
+        $this->assertEquals(1, $row->snapshotcount);
+        $this->assertEquals($score, $row->riskscore);
+        $this->assertSame(3, $DB->count_records('quizaccess_shield_events', ['attemptid' => $attempt->id]));
+        $this->assertSame(1, $DB->count_records('quizaccess_shield_snapshots', ['attemptid' => $attempt->id]));
+
+        // Copying the question once more is a new event.
+        record_events::execute((int)$attempt->id, false, '', '', 0, [$later]);
+        $this->assertSame(2, $DB->count_records('quizaccess_shield_events', ['attemptid' => $attempt->id, 'eventtype' => 'copy']));
+    }
+
+    /**
+     * Nothing is recorded any more once the attempt is submitted or Shield is switched off, and the page gets a normal answer.
+     */
+    public function test_nothing_to_record(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 2]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $this->setUser($user);
+        $events = [['type' => 'webdriver', 'time' => 5]];
+        set_config('enabled', 0, 'quizaccess_shield');
+        $this->assertSame('', record_events::execute((int)$attempt->id, true, 'x', '', 1, $events)['nonce']);
+        set_config('enabled', 1, 'quizaccess_shield');
+        $this->finish_attempt((int)$attempt->id, time());
+        $this->assertSame('', record_events::execute((int)$attempt->id, true, 'x', '', 1, $events)['nonce']);
+        $this->assertSame(0, $DB->count_records('quizaccess_shield_events'));
+        $this->assertSame(0, $DB->count_records('quizaccess_shield_attempts'));
+    }
+
+    /**
+     * A student cannot send findings that only the server makes, nor more events than allowed in one request.
+     */
+    public function test_forged_and_too_many_events(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz] = $this->create_shield_quiz(['tier' => 1]);
+        [$user, $attempt] = $this->start_attempt($course, $quiz);
+        $this->setUser($user);
+        $forged = [];
+        foreach (\quizaccess_shield\local\signals::SERVER_TYPES as $type) {
+            $forged[] = ['type' => $type, 'data' => '{"partneruserid":2,"gap":999}'];
+        }
+        // An extension that is not in the registry was not found by a probe.
+        $forged[] = ['type' => 'war_probe_hit', 'data' => '{"id":"' . str_repeat('z', 32) . '","name":"Somebody else"}'];
+        record_events::execute((int)$attempt->id, false, '', '', 0, $forged);
+        $this->assertSame(0, $DB->count_records('quizaccess_shield_events'));
+
+        $many = array_map(static fn(int $i): array => ['type' => 'answer', 'slot' => 1, 'time' => $i], range(1, 200));
+        record_events::execute((int)$attempt->id, false, '', '', 0, $many);
+        $this->assertSame(\quizaccess_shield\local\recorder::MAX_BATCH, $DB->count_records('quizaccess_shield_events'));
+    }
+
+    /**
+     * Evidence that is not a flat list of short values is reduced to one, and never stops the request.
+     *
+     * @dataProvider evidence
+     * @param string $json
+     * @param array $expected
+     */
+    public function test_clean_evidence(string $json, array $expected): void {
+        $this->assertSame($expected, \quizaccess_shield\local\recorder::clean_evidence($json));
+    }
+
+    /**
+     * What a browser may send as evidence.
+     *
+     * @return array[]
+     */
+    public static function evidence(): array {
+        return [
+            'nothing' => ['', []],
+            'no JSON' => ['{"chars":', []],
+            'a number' => ['5', []],
+            'a list' => ['[1,2]', []],
+            'nested values' => ['{"chars":5,"more":{"a":1},"list":[1],"nothing":null}', ['chars' => 5]],
+            'names with other signs' => ['{"Chars":5,"a b":1,"<b>":1,"ok_1":2}', ['ok_1' => 2]],
+            'fractions and booleans' => ['{"cv":0.123456,"zw":true,"away":-3}', ['cv' => 0.123, 'zw' => true, 'away' => -3]],
+            'long text' => ['{"id":"' . str_repeat('ü', 300) . '"}', ['id' => str_repeat('ü', 128)]],
+            'too long' => ['{"id":"' . str_repeat('x', 2000) . '"}', []],
+        ];
+    }
 }

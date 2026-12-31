@@ -33,9 +33,10 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 |---|---|---|
 | Unit tests | `vendor/bin/phpunit --testsuite quizaccess_shield_testsuite` | no failures |
 | One test | `vendor/bin/phpunit --filter test_invented_numbers` | no failures |
-| Browser tests | `php admin/tool/behat/cli/run.php --tags=@quizaccess_shield` | 13 scenarios pass |
+| Browser tests | `php admin/tool/behat/cli/run.php --tags=@quizaccess_shield` | all scenarios pass |
 | Coding style | `moodle-plugin-ci phpcs --max-warnings 0 mod/quiz/accessrule/shield` | no output |
-| JavaScript | `npx grunt amd --root=mod/quiz/accessrule/shield` | no warnings, `amd/build` unchanged |
+| JavaScript tests | `node --test 'tests/js/*.test.mjs'` in the folder of the plugin, Node 22.15 or newer | no failures |
+| JavaScript build | `npx grunt amd --root=mod/quiz/accessrule/shield` | no warnings, `amd/build` unchanged |
 
 ## Short round (about 15 minutes)
 
@@ -59,6 +60,7 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 - [ ] TP-23 Click answers with a script in the console (`element.click()`): *Answers selected by script*.
 - [ ] TP-24 Open the page with a browser controlled by WebDriver: the finding appears, the attempt works.
 - [ ] TP-25 Switch tabs twenty times: context only, the attempt stays *Clean*.
+- [ ] TP-85 Type 50 characters and go to the next page at once: the detail page has the typing burst. *Behat, JavaScript*
 - [ ] TP-26 An extension id on the list of allowed extensions is not reported. *PHPUnit*
 - [ ] TP-27 *Active proctor test*, network off for two minutes: *Heartbeat interruptions*, with the right length.
 - [ ] TP-28 Open two tabs of the same attempt in *Active proctor*, wait 80 seconds, close one: no interruption is reported, neither while
@@ -92,6 +94,16 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
   *Flagged*, *Review* and *Clean* have a red, yellow and green label, the borders of the cards have the same colours, and the words
   *Search student* appear only inside the field.
 - [ ] TP-82 Attempt with one large paste: the finding says "Times seen: 1". In the replay of this essay, both ends of the slider lie under the ends of the chart.
+- [ ] TP-83 `s7x…` makes two attempts with the same rare wrong answers, then the hourly task: no hint about a partner. *PHPUnit*
+- [ ] TP-84 Two students with shuffled questions, both wrong at question 3, which is a different question for each: no hint. *PHPUnit*
+- [ ] TP-86 A role with *Watch the live console* and no other right of Shield: the quiz page has a link to the console. The cards have no
+  *Inspect*, there are no other tabs, and the addresses of the reports are refused. *Behat*
+- [ ] TP-87 As `tutor…`, open the detail page of an attempt from `Lab 3` by its address, also with the number of another quiz: no name and
+  no events. *Behat*
+- [ ] TP-88 Switch *Enable participation* off for a group that `tutor…` shares with students of `Lab 3`: they do not appear. *PHPUnit*
+- [ ] TP-89 An essay of three hours with a paste in the last minute: the replay reaches the end and shows the paste. *PHPUnit*
+- [ ] TP-90 Live console: choose *Flagged* and at once *All*. All cards are shown. A card with the keyboard focus keeps it when the list is
+  refreshed. *JavaScript*
 
 ## Values a browser makes up
 
@@ -109,7 +121,9 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 - [ ] TP-62 The server does not answer, answers with 503, or refuses the connection for a minute: no message for the student, and the
   events arrive afterwards, once.
 - [ ] TP-63 Every answer takes 8 seconds: no event is stored twice.
-- [ ] TP-64 The live console during an outage of two minutes: it goes on by itself.
+- [ ] TP-64 The live console during an outage of two minutes: a line says that the list is old, no window opens, and it goes on by itself.
+  *JavaScript*
+- [ ] TP-91 Open the replay of an essay while the server is off: a message, and the button can be used again. *JavaScript*
 - [ ] TP-65 JavaScript switched off, or the page opened in the Moodle app: the attempt works, without telemetry.
 
 ## Data
@@ -119,6 +133,7 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 - [ ] TP-72 Edit `<tier>` to 77 in the backup file and restore it: the quiz has the mode *High security*. *PHPUnit*
 - [ ] TP-73 Delete one attempt: its telemetry goes at once. Reset the course or delete the quiz: it goes with the nightly retention task.
 - [ ] TP-74 Privacy export and deletion. *PHPUnit*
+- [ ] TP-92 Export and delete the data of a student who is only named as the partner in a finding about somebody else. *PHPUnit*
 - [ ] TP-75 Set the retention to 1 day and run the task: older telemetry is gone, the attempts of the quiz stay.
 - [ ] TP-76 Switch Shield off for the site during an attempt: the next page is without it, answers are kept.
 - [ ] TP-77 Update from the version before with open and finished attempts: scores, hints and settings are unchanged.

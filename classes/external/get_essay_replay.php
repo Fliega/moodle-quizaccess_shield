@@ -78,10 +78,12 @@ class get_essay_replay extends external_api {
             'quizaccess_shield_snapshots',
             ['attemptid' => $attempt->id, 'slot' => $params['slot']],
             'clientms ASC, id ASC',
-            'id, charcount, deltatype, wpmestimate, clientms',
-            0,
-            self::MAX_SNAPSHOTS
+            'id, charcount, deltatype, wpmestimate, clientms'
         );
+        // A very long essay is drawn with fewer points, but to its end, and the sums always count all of it.
+        $step = (int)ceil(count($records) / self::MAX_SNAPSHOTS);
+        $waspasted = false;
+        $position = 0;
         $snapshots = [];
         $start = null;
         $typed = 0;
@@ -96,12 +98,18 @@ class get_essay_replay extends external_api {
                 $typed += $growth;
             }
             $previous = (int)$record->charcount;
+            $position++;
+            $waspasted = $waspasted || $record->deltatype === 'pasted';
+            if ($position % $step !== 0 && $position !== count($records)) {
+                continue;
+            }
             $snapshots[] = [
                 'offset' => (int)$record->clientms - $start,
                 'chars' => (int)$record->charcount,
-                'delta' => (string)$record->deltatype,
+                'delta' => $waspasted ? 'pasted' : (string)$record->deltatype,
                 'wpm' => (int)$record->wpmestimate,
             ];
+            $waspasted = false;
         }
 
         essay_replay_viewed::fire($context, [

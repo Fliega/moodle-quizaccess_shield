@@ -74,7 +74,7 @@ if (!$settings || !$settings->enabled) {
 // Mode tabs.
 $tabs = [];
 foreach (['overview', 'live', 'heatmap'] as $tabmode) {
-    if ($tabmode === 'live' && !has_capability('quizaccess/shield:liveproctor', $context)) {
+    if (!has_capability($tabmode === 'live' ? 'quizaccess/shield:liveproctor' : 'quizaccess/shield:viewreports', $context)) {
         continue;
     }
     $tabs[] = new tabobject(
@@ -138,12 +138,14 @@ switch ($mode) {
             foreach ($evidence as $key => $value) {
                 $parts[] = $key . ': ' . (is_bool($value) ? ($value ? 'yes' : 'no') : (string)$value);
             }
+            $text = implode(', ', $parts);
             $events[] = [
                 'time' => userdate($record->timecreated, get_string('strftimedatetimeshort', 'core_langconfig')),
                 'type' => $record->eventtype,
                 'slot' => $record->slot,
                 'weight' => (int)$record->weight,
-                'evidence' => shorten_text(implode(', ', $parts), 200),
+                // Not shorten_text(): it takes a "less than" sign for the start of a tag.
+                'evidence' => core_text::strlen($text) > 200 ? core_text::substr($text, 0, 199) . '…' : $text,
             ];
         }
         $essays = [];
@@ -183,8 +185,10 @@ switch ($mode) {
         echo $OUTPUT->render_from_template('quizaccess_shield/live', [
             'cmid' => $cm->id,
             'interval' => 10,
-            'detailurl' => (new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $cmid, 'mode' => 'attempt']))
-                ->out(false),
+            // Without the right to the reports, the page behind the button would refuse.
+            'detailurl' => has_capability('quizaccess/shield:viewreports', $context)
+                ? (new moodle_url('/mod/quiz/accessrule/shield/report.php', ['id' => $cmid, 'mode' => 'attempt']))->out(false)
+                : '',
         ]);
         $heat = heatmap::build((int)$quiz->id, $cm);
         echo $OUTPUT->heading(get_string('heatmap', 'quizaccess_shield'), 3, 'mt-4');

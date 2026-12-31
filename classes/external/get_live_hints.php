@@ -89,6 +89,10 @@ class get_live_hints extends external_api {
                 'bypass' => new external_value(PARAM_BOOL, 'Student receives unmodified markup'),
                 'answered' => new external_value(PARAM_INT, 'Questions answered so far'),
                 'total' => new external_value(PARAM_INT, 'Number of slots'),
+                'codes' => new external_multiple_structure(
+                    new external_value(PARAM_ALPHANUMEXT, 'Hint code'),
+                    'Codes of all present hints of the attempt'
+                ),
                 'lastseen' => new external_value(PARAM_INT, 'Last telemetry time'),
             ])),
             'hints' => new external_multiple_structure(new external_single_structure([

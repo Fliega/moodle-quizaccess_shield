@@ -95,6 +95,7 @@ class provider implements
      * @return contextlist
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
+        global $DB;
         $sql = "SELECT ctx.id
                   FROM {context} ctx
                   JOIN {course_modules} cm ON cm.id = ctx.instanceid AND ctx.contextlevel = :ctxlevel
@@ -102,7 +103,19 @@ class provider implements
                   JOIN {quizaccess_shield_attempts} sa ON sa.quizid = cm.instance
                  WHERE sa.userid = :userid";
         $contextlist = new contextlist();
-        $contextlist->add_from_sql($sql, ['ctxlevel' => CONTEXT_MODULE, 'modname' => 'quiz', 'userid' => $userid]);
+        $params = ['ctxlevel' => CONTEXT_MODULE, 'modname' => 'quiz', 'userid' => $userid];
+        $contextlist->add_from_sql($sql, $params);
+        // The findings of another student can name this one, also when the own records are gone already.
+        $like = $DB->sql_like('e.evidence', ':pattern');
+        $sql = "SELECT ctx.id
+                  FROM {context} ctx
+                  JOIN {course_modules} cm ON cm.id = ctx.instanceid AND ctx.contextlevel = :ctxlevel
+                  JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                  JOIN {quizaccess_shield_attempts} sa ON sa.quizid = cm.instance
+                  JOIN {quizaccess_shield_events} e ON e.attemptid = sa.attemptid
+                 WHERE e.eventtype = 'peer_collusion' AND $like";
+        $contextlist->add_from_sql($sql, ['ctxlevel' => CONTEXT_MODULE, 'modname' => 'quiz',
+            'pattern' => '%"partneruserid":' . $userid . ',%']);
         return $contextlist;
     }
 
@@ -113,6 +126,7 @@ class provider implements
      * @return void
      */
     public static function get_users_in_context(userlist $userlist): void {
+        global $DB;
         $quizid = self::quizid($userlist->get_context());
         if ($quizid) {
             $userlist->add_from_sql(
@@ -120,6 +134,16 @@ class provider implements
                 'SELECT userid FROM {quizaccess_shield_attempts} WHERE quizid = :quizid',
                 ['quizid' => $quizid]
             );
+            $partners = [];
+            $rs = $DB->get_recordset_sql("SELECT e.id, e.evidence
+                                            FROM {quizaccess_shield_events} e
+                                            JOIN {quizaccess_shield_attempts} sa ON sa.attemptid = e.attemptid
+                                           WHERE sa.quizid = ? AND e.eventtype = 'peer_collusion'", [$quizid]);
+            foreach ($rs as $event) {
+                $partners[] = (int)((json_decode((string)$event->evidence, true) ?: [])['partneruserid'] ?? 0);
+            }
+            $rs->close();
+            $userlist->add_users(array_values(array_unique(array_filter($partners))));
         }
     }
 

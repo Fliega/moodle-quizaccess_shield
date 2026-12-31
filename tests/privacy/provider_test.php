@@ -131,4 +131,32 @@ final class provider_test extends provider_testcase {
         $this->assertFalse($DB->record_exists('quizaccess_shield_hints', ['attemptid' => $a1->id]));
         $this->assertEquals(0, $DB->get_field('quizaccess_shield_attempts', 'riskscore', ['id' => $row->id]));
     }
+
+    /**
+     * A student whose own records are gone is still found when the finding about another student names this one.
+     */
+    public function test_named_by_others_only(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $quiz, , $context] = $this->create_shield_quiz();
+        [$alice, $a1] = $this->start_attempt($course, $quiz);
+        $row = \quizaccess_shield\local\attempt_manager::ensure((int)$quiz->id, (int)$a1->id, (int)$alice->id);
+        $bob = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->get_plugin_generator('quizaccess_shield')->create_event(
+            (int)$a1->id,
+            'peer_collusion',
+            ['partnerattemptid' => 77, 'partneruserid' => (int)$bob->id, 'shared' => 4]
+        );
+        \quizaccess_shield\local\risk_scorer::rescore($row, 2);
+
+        $this->assertEquals([$context->id], provider::get_contexts_for_userid((int)$bob->id)->get_contextids());
+        $userlist = new userlist($context, 'quizaccess_shield');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing([$alice->id, $bob->id], $userlist->get_userids());
+
+        provider::delete_data_for_user(new approved_contextlist($bob, 'quizaccess_shield', [$context->id]));
+        $this->assertSame([], provider::get_contexts_for_userid((int)$bob->id)->get_contextids());
+        $this->assertSame(0, $DB->count_records('quizaccess_shield_hints'));
+        $this->assertTrue($DB->record_exists('quizaccess_shield_attempts', ['userid' => $alice->id]));
+    }
 }

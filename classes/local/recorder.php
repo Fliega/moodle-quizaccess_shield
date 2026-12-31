@@ -87,6 +87,7 @@ final class recorder {
         }
         // The browser can send any number. A question that is not in the quiz would show up in the heatmap.
         $lastslot = $events ? $DB->count_records('quiz_slots', ['quizid' => $row->quizid]) : 0;
+        $known = self::already_stored((int)$row->attemptid, $events);
         $snaproom = max(0, config::int('maxsnapshots') - $row->snapshotcount);
         foreach (array_slice($events, 0, self::MAX_BATCH) as $event) {
             $type = (string)($event['type'] ?? '');
@@ -98,6 +99,9 @@ final class recorder {
             $slot = $slot > $lastslot ? 0 : $slot;
             $clientms = max(0, min(self::MAX_CLIENTMS, (int)($event['time'] ?? 0)));
             if ($type === 'essay_snapshot') {
+                if (isset($known["$type|$slot|$clientms"])) {
+                    continue;
+                }
                 if (count($snapshots) < $snaproom && $slot > 0) {
                     $snapshots[] = (object)[
                         'attemptid' => $row->attemptid,
@@ -117,6 +121,9 @@ final class recorder {
                 continue;
             }
             [$storedtype, $weight, $evidence] = $classified;
+            if (isset($known["$storedtype|$slot|$clientms"])) {
+                continue;
+            }
             $qtype = clean_param((string)($event['qtype'] ?? ''), PARAM_ALPHANUMEXT);
             $records[] = (object)[
                 'attemptid' => $row->attemptid,
@@ -154,6 +161,42 @@ final class recorder {
             risk_scorer::rescore($row, (int)$settings->tier);
         }
         return ['nonce' => $nonce, 'stored' => count($records)];
+    }
+
+    /**
+     * Events of this batch that arrived before.
+     *
+     * The page sends a batch again when it got no answer. The server may have stored it all the same, only too late for the
+     * page, and the student would then have left the page or copied the question twice.
+     *
+     * @param int $attemptid
+     * @param array $events batch as sent by the page
+     * @return bool[] by "type|slot|client time"
+     */
+    private static function already_stored(int $attemptid, array $events): array {
+        global $DB;
+        $times = [];
+        foreach (array_slice($events, 0, self::MAX_BATCH) as $event) {
+            $time = min(self::MAX_CLIENTMS, (int)($event['time'] ?? 0));
+            if ($time > 0) {
+                $times[$time] = $time;
+            }
+        }
+        if (!$times) {
+            return [];
+        }
+        $known = [];
+        [$insql, $params] = $DB->get_in_or_equal(array_values($times), SQL_PARAMS_NAMED);
+        $params['attemptid'] = $attemptid;
+        $select = "attemptid = :attemptid AND clientms $insql";
+        $fields = 'id, eventtype, slot, clientms';
+        foreach ($DB->get_records_select('quizaccess_shield_events', $select, $params, '', $fields) as $old) {
+            $known[$old->eventtype . '|' . (int)$old->slot . '|' . $old->clientms] = true;
+        }
+        foreach ($DB->get_records_select('quizaccess_shield_snapshots', $select, $params, '', 'id, slot, clientms') as $old) {
+            $known['essay_snapshot|' . (int)$old->slot . '|' . $old->clientms] = true;
+        }
+        return $known;
     }
 
     /**

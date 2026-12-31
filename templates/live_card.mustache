@@ -45,6 +45,6 @@
             {{^hints}}<li class="text-body-secondary">{{#str}} nohintsyet, quizaccess_shield {{/str}}</li>{{/hints}}
         </ul>
         {{#more}}<p class="small text-body-secondary mb-2">{{#str}} morehints, quizaccess_shield, {{more}} {{/str}}</p>{{/more}}
-        <a class="btn btn-sm btn-primary" href="{{detailurl}}">{{#str}} inspect, quizaccess_shield {{/str}}</a>
+        {{#detailurl}}<a class="btn btn-sm btn-primary" href="{{detailurl}}">{{#str}} inspect, quizaccess_shield {{/str}}</a>{{/detailurl}}
     </div>
 </article>

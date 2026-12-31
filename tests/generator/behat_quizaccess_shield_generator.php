@@ -45,6 +45,18 @@ class behat_quizaccess_shield_generator extends behat_generator_base {
                 'required' => ['quiz'],
                 'switchids' => ['quiz' => 'quizid'],
             ],
+            'events' => [
+                'singular' => 'event',
+                'datagenerator' => 'event',
+                'required' => ['quiz', 'user', 'type'],
+                'switchids' => ['quiz' => 'quizid', 'user' => 'userid'],
+            ],
+            'snapshots' => [
+                'singular' => 'snapshot',
+                'datagenerator' => 'snapshot',
+                'required' => ['quiz', 'user', 'slot', 'chars', 'delta', 'second'],
+                'switchids' => ['quiz' => 'quizid', 'user' => 'userid'],
+            ],
         ];
     }
 
@@ -69,5 +81,47 @@ class behat_quizaccess_shield_generator extends behat_generator_base {
         $quizid = (int)$data['quizid'];
         unset($data['quizid']);
         $this->componentdatagenerator->enable_for_quiz($quizid, $data);
+    }
+
+    /**
+     * Create an event in the newest attempt of a person.
+     *
+     * @param array $data
+     * @return void
+     */
+    protected function process_event(array $data): void {
+        $attemptid = $this->monitored_attempt($data);
+        $evidence = json_decode($data['evidence'] ?? '{}', true);
+        $this->componentdatagenerator->create_event($attemptid, $data['type'], $evidence, (int)($data['slot'] ?? 0));
+        $row = \quizaccess_shield\local\attempt_manager::get($attemptid);
+        $settings = \quizaccess_shield\local\quiz_settings_store::get((int)$data['quizid']);
+        \quizaccess_shield\local\risk_scorer::rescore($row, (int)$settings->tier);
+    }
+
+    /**
+     * Create a point of the timeline of an essay in the newest attempt of a person.
+     *
+     * @param array $data
+     * @return void
+     */
+    protected function process_snapshot(array $data): void {
+        $attemptid = $this->monitored_attempt($data);
+        $clientms = 1000 * (int)$data['second'];
+        $chars = (int)$data['chars'];
+        $this->componentdatagenerator->create_snapshot($attemptid, (int)$data['slot'], $chars, $data['delta'], $clientms);
+    }
+
+    /**
+     * The newest attempt of a person, monitored as if its page had been opened.
+     *
+     * @param array $data quizid and userid
+     * @return int
+     */
+    private function monitored_attempt(array $data): int {
+        global $DB;
+        $params = ['quiz' => $data['quizid'], 'userid' => $data['userid']];
+        $attemptid = (int)$DB->get_field('quiz_attempts', 'MAX(id)', $params, MUST_EXIST);
+        \quizaccess_shield\local\attempt_manager::ensure((int)$data['quizid'], $attemptid, (int)$data['userid']);
+        return $attemptid;
     }
 }
