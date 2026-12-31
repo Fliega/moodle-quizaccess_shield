@@ -41,9 +41,17 @@ class Channel {
     }
 }
 
+/** Signatures that are being made. They take real time, which the mocked clock does not know. */
+const signing = new Set();
+const watched = (method) => (...args) => {
+    const work = globalThis.crypto.subtle[method](...args);
+    signing.add(work);
+    return work.finally(() => signing.delete(work));
+};
+
 const start = async(options = {}) => {
     page();
-    window.crypto = globalThis.crypto;
+    window.crypto = {subtle: {importKey: watched('importKey'), sign: watched('sign')}};
     window.BroadcastChannel = Channel;
     globalThis.BroadcastChannel = Channel;
     server.answers({[SERVICE]: {nonce: '', interval: 15}});
@@ -57,6 +65,10 @@ const pass = async(seconds) => {
     for (let i = 0; i < seconds; i++) {
         mock.timers.tick(1000);
         await settle(6);
+        while (signing.size) {
+            await Promise.allSettled(signing);
+            await settle(6);
+        }
     }
 };
 
