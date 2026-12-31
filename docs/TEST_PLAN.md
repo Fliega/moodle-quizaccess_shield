@@ -91,6 +91,7 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 - [ ] TP-46 Moodle 4.5 at 390 and 1366 pixels: attempts, detail page, live console, heatmap, list of quizzes, status page and decoder.
   *Flagged*, *Review* and *Clean* have a red, yellow and green label, the borders of the cards have the same colours, and the words
   *Search student* appear only inside the field.
+- [ ] TP-82 Attempt with one large paste: the finding says "Times seen: 1". In the replay of this essay, both ends of the slider lie under the ends of the chart.
 
 ## Values a browser makes up
 
@@ -124,10 +125,9 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 
 ## Beside other plugins
 
-- [ ] TP-80 Shield alone: the short round passes without Exam Heartbeat and Quiz timer sync.
-- [ ] TP-81 Together with [Exam Heartbeat](https://github.com/Fliega/moodle-local_examheartbeat) and
-  [Quiz timer sync](https://github.com/Fliega/moodle-local_quiztimersync) on one quiz: a lock of Exam Heartbeat covers the page, extra time
-  reaches the countdown, and Shield does not report clicks of the lock screen.
+- [ ] TP-80 Shield alone: the short round passes without Quiz timer sync and other plugins that watch an attempt.
+- [ ] TP-81 Together with [Quiz timer sync](https://github.com/Fliega/moodle-local_quiztimersync) and a plugin that can lock the page, on one
+  quiz: the lock covers the page, extra time reaches the countdown, and Shield does not report clicks of the lock screen.
 
 ## Real test
 

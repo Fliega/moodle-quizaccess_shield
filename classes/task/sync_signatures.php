@@ -18,7 +18,7 @@
  * Scheduled task: signature feed sync.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -32,7 +32,7 @@ use quizaccess_shield\local\signature_registry;
  * Pulls the institutional extension signature feed, when one is configured.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -18,7 +18,7 @@
  * External function quizaccess_shield_get_signatures.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -38,7 +38,7 @@ use quizaccess_shield\local\signature_registry;
  * Only ids and paths are returned, not names, so a page does not advertise what it looks for in plain words.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -18,7 +18,7 @@
  * Tests for the watermark.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -31,7 +31,7 @@ use quizaccess_shield\local\watermark;
  * Tests for the canary watermark and homoglyph fingerprint.
  *
  * @package    quizaccess_shield
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \quizaccess_shield\local\watermark

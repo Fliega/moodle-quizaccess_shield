@@ -1,7 +1,7 @@
 /**
  * Styles for quizaccess_shield. Every rule is scoped to qsh- classes.
  *
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -165,8 +165,19 @@
 
 .qsh-replay-chart {
     width: 100%;
-    max-width: 40rem;
     height: auto;
+}
+
+.qsh-replay-chart {
+    display: block;
+    max-width: 40rem;
+}
+
+/* The knob, 1rem wide, moves from one end of the curve to the other. The drawing leaves 24 of 640 units free on each side. */
+.qsh-replay-chart ~ .form-range {
+    display: block;
+    width: calc(min(100%, 40rem) * 0.925 + 1rem);
+    margin-inline-start: calc(min(100%, 40rem) * 0.0375 - 0.5rem);
 }
 
 .qsh-decoder-input {

@@ -17,7 +17,7 @@
  * Anti-scraping: canary watermark, homoglyphs, honeypots, decoys, order scrambling, canvas mode.
  *
  * @module     quizaccess_shield/antiscrape
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
