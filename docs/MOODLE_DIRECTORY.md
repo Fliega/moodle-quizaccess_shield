@@ -10,7 +10,7 @@ Quiz access rule for exam integrity in Moodle 4.5 to 5.3: hints on AI browser ex
 
 ## Description
 
-`Quiz access rule` `mod/quiz/accessrule/shield`
+`Quiz access rule [mod/quiz/accessrule/shield]`
 
 Shield takes notes during a quiz and shows teachers what looks unusual. It never says that somebody cheated, ends no attempt and changes no mark. You switch it on for each quiz, and it needs no other plugin.
 
