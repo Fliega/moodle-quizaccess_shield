@@ -124,6 +124,8 @@ Numbers 6 and 12 are in `Lab 1`. The live console lists an attempt after the stu
 - [ ] TP-64 The live console during an outage of two minutes: a line says that the list is old, no window opens, and it goes on by itself.
   *JavaScript*
 - [ ] TP-91 Open the replay of an essay while the server is off: a message, and the button can be used again. *JavaScript*
+- [ ] TP-93 Offer the signature feed with a self-signed certificate and run *Sync the Shield extension signature feed*: the log says "SSL
+  certificate problem", and the list from before is still in use. Name the certificate in `curl.cainfo`: the new list is loaded. *PHPUnit*
 - [ ] TP-65 JavaScript switched off, or the page opened in the Moodle app: the attempt works, without telemetry.
 
 ## Data

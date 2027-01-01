@@ -86,6 +86,11 @@ developer tools are context only and never move an attempt out of *Clean* on the
 The probe path must be listed as web-accessible by the extension. Shield ships with an empty registry, because extension
 ids and their files change. The exam team of the institution should maintain the list.
 
+The server has to trust the certificate of the signature feed. Otherwise the feed is not loaded, the last list stays in use, and the
+status page and the log of the task *Sync the Shield extension signature feed* say "SSL certificate problem". If the institution has a
+certificate authority of its own, set `curl.cainfo` in the `php.ini` of the command line to a file that holds the
+usual authorities and that one.
+
 ## Technical details of the signals
 
 - The interface trap wraps `attachShadow` in the page and inspects the call stack.
