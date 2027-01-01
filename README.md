@@ -66,9 +66,9 @@ Moodle 5.1 `public/mod/quiz/accessrule/shield`). Then set *Use Shield* to *Yes* 
 
 <br>
 
-| What | How much (version 3.1.2; the rows marked * were measured with 3.1.0) |
+| What | How much (version 3.1.3; the rows marked * were measured with 3.1.0) |
 |---|---|
-| Unit tests | 86 tests with 431 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
+| Unit tests | 87 tests with 436 checks, Moodle 4.5 and 5.3, each on PostgreSQL and MariaDB |
 | Browser tests | 22 scenarios with 395 steps in Chrome, Moodle 4.5 and 5.3, with accessibility checks |
 | JavaScript tests | 66 tests, also with a server that refuses, hangs or has ended the login |
 | Trial exam (version 3.0.5) | 233 open attempts, 7 browsers at once: four students, a teacher and the tutor of one group |

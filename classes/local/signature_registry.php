@@ -189,6 +189,9 @@ final class signature_registry {
             'CURLOPT_CONNECTTIMEOUT' => 5,
             'CURLOPT_FOLLOWLOCATION' => false,
             'CURLOPT_MAXFILESIZE' => self::MAX_BYTES,
+            // Moodle does not check certificates by itself. With a list of somebody else, honest students would get findings.
+            'CURLOPT_SSL_VERIFYPEER' => 1,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
         ]);
         $body = $curl->get($url);
         $info = $curl->get_info();

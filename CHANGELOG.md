@@ -2,6 +2,12 @@
 
 Copyright 2026 Fliega (http://fliega.com), GPL v3 or later.
 
+## 3.1.3 (2027-01-01)
+
+- The certificate of the signature feed was not checked, so somebody between the servers could have replaced the list. A certificate that
+  the server does not trust is refused now, and the last list stays in use. Sites with a certificate authority of their own have to make
+  it known to PHP with `curl.cainfo`.
+
 ## 3.1.2 (2027-01-01)
 
 - Similar wrong answers: a student with two attempts was reported as the partner of himself or herself. Such findings are removed by the next
